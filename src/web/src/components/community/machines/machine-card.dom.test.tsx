@@ -65,3 +65,40 @@ describe("restored machine observations", () => {
     expect(view.getByText("Never seen")).toBeInTheDocument()
   })
 })
+
+describe("machine identity on the card", () => {
+  const paired: MachineSummary = { ...stable, hostname: "MOHANKUMAR", displayName: "MOHANKUMAR", nickname: "billing-api", description: "Runs the billing bots", workingDirectory: "/home/me/projects/billing-api", status: "online" }
+
+  it("titles the card with the nickname and keeps hostname, pairing folder and description visible", () => {
+    const view = render(<MachineCard machine={paired} onDelete={() => {}} onReconnect={() => {}} />)
+    expect(view.getByText("billing-api")).toBeInTheDocument()
+    expect(view.getByText(/MOHANKUMAR · darwin · arm64/)).toBeInTheDocument()
+    expect(view.getByText("/home/me/projects/billing-api")).toHaveClass("font-mono")
+    expect(view.getByText("Runs the billing bots")).toHaveClass("truncate")
+  })
+
+  it("does not repeat the hostname when there is no nickname", () => {
+    const view = render(<MachineCard machine={{ ...paired, nickname: null, description: null, workingDirectory: null }} onDelete={() => {}} onReconnect={() => {}} />)
+    expect(view.getAllByText(/MOHANKUMAR/)).toHaveLength(1)
+    expect(view.queryByText(/Paired from/)).toBeNull()
+  })
+
+  it("offers Rename in the actions menu", async () => {
+    const onRename = vi.fn()
+    const view = render(<MachineCard machine={paired} onDelete={() => {}} onReconnect={() => {}} onRename={onRename} />)
+    fireEvent.click(view.getByRole("button", { name: "Machine actions" }))
+    fireEvent.click(await view.findByRole("menuitem", { name: "Rename…" }))
+    expect(onRename).toHaveBeenCalledOnce()
+  })
+})
+
+describe("machine presence on the card", () => {
+  it("shows Stale with a warning pill when the server has not renewed for 45s", () => {
+    const lastSeenAt = new Date(Date.now() - 50_000).toISOString()
+    const view = render(<MachineCard machine={{ ...stable, status: "online", lastSeenAt }} onDelete={() => {}} onReconnect={() => {}} />)
+    const pill = view.container.querySelector("[data-slot=presence-status]")!
+    expect(pill).toHaveAttribute("data-presence", "stale")
+    expect(pill).toHaveTextContent("Stale")
+    expect(view.getByText("Last seen · 50s ago")).toBeInTheDocument()
+  })
+})

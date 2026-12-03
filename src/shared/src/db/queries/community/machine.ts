@@ -172,12 +172,19 @@ export interface MachineMetadataInput {
   metadata?: string | null;
   /** Agent CLIs detected on the host. Pass `undefined` to leave unchanged. */
   availableRuntimes?: CommunityMachineRuntime[];
+  /** Daemon cwd at activation. Only the activate (rotate) path writes it. */
+  workingDirectory?: string;
+  /** Pairing-time suggestion; applied only while the row has no nickname. */
+  nickname?: string;
 }
 
 export interface MachineRow {
   id: string;
   userId: string;
   displayName: string;
+  nickname: string | null;
+  description: string | null;
+  workingDirectory: string | null;
   hostname: string;
   platform: string;
   arch: string;
@@ -608,11 +615,37 @@ export async function deleteMachineForUser(
   return rows.length ? (rows[0] as MachineRow) : null;
 }
 
+export async function updateMachineIdentityForUser(
+  db: Database,
+  userId: string,
+  machineId: string,
+  patch: { nickname?: string | null; description?: string | null }
+): Promise<MachineRow | null> {
+  const rows = await db
+    .update(communityMachine)
+    .set({
+      ...(patch.nickname !== undefined ? { nickname: patch.nickname } : {}),
+      ...(patch.description !== undefined ? { description: patch.description } : {}),
+      updatedAt: new Date().toISOString(),
+    })
+    .where(
+      and(
+        eq(communityMachine.userId, userId),
+        eq(communityMachine.id, machineId)
+      )
+    )
+    .returning();
+  return rows.length ? (rows[0] as MachineRow) : null;
+}
+
 export function toSummary(row: MachineRow): CommunityMachineSummary {
   return {
     id: row.id,
     hostname: row.hostname,
     displayName: row.displayName,
+    nickname: row.nickname ?? null,
+    description: row.description ?? null,
+    workingDirectory: row.workingDirectory ?? null,
     platform: row.platform,
     arch: row.arch,
     osRelease: row.osRelease,

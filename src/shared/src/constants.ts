@@ -1,15 +1,19 @@
 export const COMMUNITY_MACHINE_HEARTBEAT_MS = 30_000;
 export const COMMUNITY_MACHINE_OFFLINE_THRESHOLD_MS = 3 * COMMUNITY_MACHINE_HEARTBEAT_MS;
+export const COMMUNITY_MACHINE_STALE_AFTER_MS = 1.5 * COMMUNITY_MACHINE_HEARTBEAT_MS;
 export const COMMUNITY_MACHINE_PAIR_TOKEN_TTL_MS = 15 * 60_000;
+export const COMMUNITY_MACHINE_NICKNAME_MAX = 40;
+export const COMMUNITY_MACHINE_DESCRIPTION_MAX = 200;
+export const COMMUNITY_MACHINE_WORKING_DIRECTORY_MAX = 500;
 // Transport/schema safety ceiling for one community bot collection in a
 // request. This is NOT the owner's product-plan limit; business capacity is
 // resolved from the generic `bots.max` entitlement.
 export const COMMUNITY_BOT_REQUEST_MAX_ITEMS = 100;
 // Display-line-fit at 375 px mobile width.
 export const COMMUNITY_BOT_NAME_MIN = 1;
-export const COMMUNITY_BOT_NAME_MAX = 32;
+export const COMMUNITY_BOT_NAME_MAX = 40;
 // Prompt-size sanity; system prompts embed this verbatim.
-export const COMMUNITY_BOT_DESCRIPTION_MAX = 1024;
+export const COMMUNITY_BOT_DESCRIPTION_MAX = 8000;
 // HTTP URL bounds.
 export const COMMUNITY_BOT_IMAGE_URL_MAX = 2048;
 // Synthetic email — bots never sign in (no session mint), but Better-Auth

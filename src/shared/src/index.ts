@@ -14,6 +14,7 @@ export {
 
 export {
   COMMUNITY_MACHINE_OFFLINE_THRESHOLD_MS,
+  COMMUNITY_MACHINE_STALE_AFTER_MS,
   COMMUNITY_MACHINE_HEARTBEAT_MS,
   COMMUNITY_MACHINE_PAIR_TOKEN_TTL_MS,
   DEV_PASSWORD,
@@ -28,6 +29,9 @@ export {
   COMMUNITY_BOT_NAME_MAX,
   COMMUNITY_BOT_DESCRIPTION_MAX,
   COMMUNITY_BOT_IMAGE_URL_MAX,
+  COMMUNITY_MACHINE_NICKNAME_MAX,
+  COMMUNITY_MACHINE_DESCRIPTION_MAX,
+  COMMUNITY_MACHINE_WORKING_DIRECTORY_MAX,
   COMMUNITY_BOT_EMAIL_DOMAIN,
   COMMUNITY_BOT_EMAIL_PREFIX,
   communityBotSyntheticEmail,
@@ -121,6 +125,8 @@ export {
   CommunityDaemonReadySchema,
   CommunityPairTokenResponseSchema,
   CommunityDaemonActivateRequestSchema,
+  CommunityMachineIdentityPatchSchema,
+  type CommunityMachineIdentityPatch,
   CommunityDaemonActivateResponseSchema,
   CommunityDaemonActivateErrorResponseSchema,
   CommunityDaemonEnrollAgentRequestSchema,
