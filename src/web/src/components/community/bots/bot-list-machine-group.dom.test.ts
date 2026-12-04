@@ -39,6 +39,9 @@ vi.mock("./bot-token-usage-chart", () => ({
     return React.createElement("usage-heatmap", props as Record<string, unknown>)
   },
 }))
+vi.mock("./bot-context-bar", () => ({
+  LiveBotContextBar: (props: { botId: string }) => React.createElement("context-bar", { "data-bot-id": props.botId }),
+}))
 vi.mock("./bot-quota-summary", () => ({
   MachineQuotaSummary: (props: unknown) => {
     mocks.quota(props)

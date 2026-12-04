@@ -12,13 +12,14 @@ import { BotTokenUsageHeatmap } from "./bot-token-usage-chart"
 
 type BotCardData = Pick<BotSummary, "id" | "name" | "image" | "runtime" | "modelName" | "modelObservation" | "lastRefreshContextAt" | "usage">
 
-export function BotCardView({ bot, online, statusKnown, statusLabel, statusAction, actions }: {
+export function BotCardView({ bot, online, statusKnown, statusLabel, statusAction, actions, footer }: {
   bot: BotCardData
   online: boolean
   statusKnown: boolean
   statusLabel?: string
   statusAction?: ReactNode
   actions?: ReactNode
+  footer?: ReactNode
 }) {
   const modelName = bot.modelObservation?.model ?? bot.modelName ?? null
   const modelLabel = formatModelLabel(bot.runtime, modelName)
@@ -74,6 +75,7 @@ export function BotCardView({ bot, online, statusKnown, statusLabel, statusActio
         </div>
         {actions}
       </div>
+      {footer && <div data-bot-card-footer className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 pl-13">{footer}</div>}
     </Card>
   )
 }

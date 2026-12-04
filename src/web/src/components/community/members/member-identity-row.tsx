@@ -15,6 +15,7 @@ export function MemberIdentityRow({
   ringColor,
   secondary,
   bot = false,
+  trailing,
   className,
 }: {
   name: string
@@ -27,6 +28,7 @@ export function MemberIdentityRow({
   ringColor?: string
   secondary?: React.ReactNode
   bot?: boolean
+  trailing?: React.ReactNode
   className?: string
 }) {
   return (
@@ -50,6 +52,7 @@ export function MemberIdentityRow({
         </div>
         {secondary && <div className="truncate text-xs leading-tight text-muted-foreground">{secondary}</div>}
       </div>
+      {trailing}
     </div>
   )
 }

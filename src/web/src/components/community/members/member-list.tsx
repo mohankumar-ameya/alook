@@ -33,6 +33,7 @@ import {
 import { MemberIdentityRow } from "./member-identity-row"
 import { useCanonicalCommunityIdentity } from "@/lib/community-db/projections"
 import { BotBusyLabel, useBotBusyDisplay } from "@/components/community/bots/bot-busy-status"
+import { LiveBotContextBar } from "@/components/community/bots/bot-context-bar"
 import { VirtualRows } from "../messages/virtual-cursor-list"
 
 type ManageConfirm = { kind: "leave" | "remove"; memberId: string }
@@ -375,6 +376,7 @@ function MemberRow({
         presence={mem.status}
         dim={isPresenceOffline(mem.status)}
         bot={isBot}
+        trailing={isBot ? <LiveBotContextBar botId={mem.userId} variant="mini" className="shrink-0" /> : undefined}
         secondary={busy.kind !== "idle"
           ? <BotBusyLabel display={busy} />
           : hasStatus(mem.statusEmoji, mem.statusText) ? `${mem.statusEmoji} ${mem.statusText}` : undefined}

@@ -1,4 +1,5 @@
 import { Network, Activity, ChevronDown, Link2, Monitor, MoreVertical, RotateCcw } from "@/components/icons/lucide";
+import { LiveBotContextBar } from "./bot-context-bar"
 import { isPresenceOnline } from "@ameyateams/shared"
 import { Button } from "@/components/ui/button"
 import {
@@ -84,6 +85,7 @@ export function renderBotMachineGroup(
             <BotCardView
               key={bot.id}
               bot={bot}
+              footer={<LiveBotContextBar botId={bot.id} seed={bot.contextUsage ?? null} />}
               online={online === true}
               statusKnown={statusKnown}
               statusAction={statusKnown && (!bot.isActive || (!online && machine?.status !== undefined)) && (
