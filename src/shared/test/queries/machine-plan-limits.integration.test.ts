@@ -23,6 +23,7 @@ beforeEach(() => {
   }
   sqlite.exec(readFileSync(new URL("../../../web/migrations/0103_community_funnel_analytics_event.sql", import.meta.url), "utf8"));
   sqlite.exec(readFileSync(new URL("../../../web/migrations/0131_community_machine_identity.sql", import.meta.url), "utf8"));
+  sqlite.exec(readFileSync(new URL("../../../web/migrations/0134_community_machine_uptime.sql", import.meta.url), "utf8"));
   sqlite.exec("INSERT INTO user(id) VALUES('owner'),('other')");
   db = drizzle(sqlite) as unknown as Database;
   db.batch = (async (statements: Array<{ toSQL(): { sql: string; params: unknown[] }; all(): unknown[]; run(): unknown }>) =>

@@ -1,5 +1,7 @@
 export const COMMUNITY_MACHINE_HEARTBEAT_MS = 30_000;
 export const COMMUNITY_MACHINE_OFFLINE_THRESHOLD_MS = 3 * COMMUNITY_MACHINE_HEARTBEAT_MS;
+/** Heartbeat gaps at or above this start a new uptime session instead of counting as online time. */
+export const COMMUNITY_MACHINE_UPTIME_GAP_MS = 60_000;
 export const COMMUNITY_MACHINE_STALE_AFTER_MS = 1.5 * COMMUNITY_MACHINE_HEARTBEAT_MS;
 export const COMMUNITY_MACHINE_PAIR_TOKEN_TTL_MS = 15 * 60_000;
 export const COMMUNITY_MACHINE_NICKNAME_MAX = 40;

@@ -2,9 +2,9 @@ import { readFileSync } from "node:fs";
 import Sqlite from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { prepareNativeBatchStatement } from "../helpers/native-batch-prepare";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashCredential } from "../../src/db/queries/community/machine";
-import { transitionMachineSessionEpoch } from "../../src/db/queries/community/machine-session-epoch";
+import { transitionMachineSessionEpoch, uptimeSecondsSince } from "../../src/db/queries/community/machine-session-epoch";
 
 const OLD_HASH = "a".repeat(64);
 const OLD_DO = "a".repeat(32);
@@ -69,6 +69,7 @@ describe("machine session epoch SQL transaction", () => {
     sqlite.exec(readFileSync(new URL("../../../web/migrations/0101_machine_plan_limits.sql", import.meta.url), "utf8"));
     sqlite.exec(readFileSync(new URL("../../../web/migrations/0103_community_funnel_analytics_event.sql", import.meta.url), "utf8"));
     sqlite.exec(readFileSync(new URL("../../../web/migrations/0131_community_machine_identity.sql", import.meta.url), "utf8"));
+    sqlite.exec(readFileSync(new URL("../../../web/migrations/0134_community_machine_uptime.sql", import.meta.url), "utf8"));
     db = drizzle(sqlite);
     // Match D1's all-or-nothing batch contract using real generated SQL.
     (db as any).batch = (statements: Array<{ toSQL: () => { sql: string; params: unknown[] } }>) =>
@@ -136,6 +137,42 @@ describe("machine session epoch SQL transaction", () => {
     const stored = sqlite.prepare("SELECT display_name AS displayName, hostname, platform, arch, os_release AS osRelease, daemon_version AS daemonVersion, available_runtimes AS availableRuntimes FROM community_machine WHERE id = ?").get("cm_machine") as Record<string, string>;
     expect(stored).toMatchObject({ displayName: "My laptop", hostname: "old-host", platform: "darwin", arch: "arm64", osRelease: "23", daemonVersion: "0.1.0" });
     expect(JSON.parse(stored.availableRuntimes!)).toEqual(availableRuntimes);
+  });
+
+  it("stamps first connection once and accumulates online seconds only across short heartbeat gaps", async () => {
+    const epoch = { userId: "u_1", machineId: "cm_machine", credentialHash: OLD_HASH };
+    const state = () => sqlite.prepare("SELECT first_connected_at AS firstConnectedAt, total_uptime_seconds AS uptime FROM community_machine WHERE id = 'cm_machine'").get() as { firstConnectedAt: string | null; uptime: number };
+    sqlite.prepare("UPDATE community_machine SET status = 'offline', first_connected_at = NULL, total_uptime_seconds = 0 WHERE id = 'cm_machine'").run();
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-04T10:00:00.000Z"));
+      await transitionMachineSessionEpoch(db as never, { type: "ready", epoch, metadata: {} });
+      expect(state()).toEqual({ firstConnectedAt: "2026-12-04T10:00:00.000Z", uptime: 0 });
+
+      vi.setSystemTime(new Date("2026-12-04T10:00:30.000Z"));
+      await transitionMachineSessionEpoch(db as never, { type: "renew", epoch });
+      vi.setSystemTime(new Date("2026-12-04T10:01:00.000Z"));
+      await transitionMachineSessionEpoch(db as never, { type: "renew", epoch });
+      expect(state().uptime).toBe(60);
+
+      vi.setSystemTime(new Date("2026-12-04T10:05:00.000Z"));
+      await transitionMachineSessionEpoch(db as never, { type: "renew", epoch });
+      expect(state().uptime).toBe(60);
+
+      vi.setSystemTime(new Date("2026-12-04T10:05:20.000Z"));
+      await transitionMachineSessionEpoch(db as never, { type: "close", epoch });
+      expect(state()).toEqual({ firstConnectedAt: "2026-12-04T10:00:00.000Z", uptime: 80 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("counts no uptime for offline machines or long gaps", () => {
+    const now = new Date("2026-12-04T10:00:59.000Z");
+    expect(uptimeSecondsSince({ status: "online", lastSeenAt: "2026-12-04T10:00:00.000Z" }, now)).toBe(59);
+    expect(uptimeSecondsSince({ status: "online", lastSeenAt: "2026-12-04T09:59:59.000Z" }, now)).toBe(0);
+    expect(uptimeSecondsSince({ status: "offline", lastSeenAt: "2026-12-04T10:00:30.000Z" }, now)).toBe(0);
+    expect(uptimeSecondsSince({ status: "online", lastSeenAt: null }, now)).toBe(0);
   });
 
   it("records the pairing folder on reconnect without replacing a chosen nickname", async () => {

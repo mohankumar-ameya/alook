@@ -54,6 +54,8 @@ describe("machine ready funnel boundary", () => {
         nickname TEXT,
         description TEXT,
         working_directory TEXT,
+        first_connected_at TEXT,
+        total_uptime_seconds INTEGER NOT NULL DEFAULT 0,
         hostname TEXT NOT NULL DEFAULT '',
         platform TEXT NOT NULL DEFAULT '',
         arch TEXT NOT NULL DEFAULT '',
