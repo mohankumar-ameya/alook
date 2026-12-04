@@ -1,4 +1,5 @@
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { BotContextUsage } from "../bot-live-status"
 import { sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { user } from "./schema";
@@ -256,6 +257,9 @@ export const communityBotBinding = sqliteTable(
     // generate in this repo).
     modelName: text("model_name"),
     modelObservation: text("model_observation", { mode: "json" }).$type<StoredModelObservation>(),
+    // Latest context-window snapshot mirrored from the machine DO so the bot
+    // list renders without subscribing (migration 0132).
+    contextUsage: text("context_usage", { mode: "json" }).$type<BotContextUsage>(),
     reasoningEffort: text("reasoning_effort"),
     runtimeConfigRevision: integer("runtime_config_revision").notNull().default(0),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
