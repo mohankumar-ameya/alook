@@ -1,4 +1,5 @@
 import type React from "react"
+import { Bot } from "lucide-react"
 import { Avatar } from "../avatar"
 import type { Presence } from "@/lib/community/models/people"
 import { cn } from "@/lib/utils"
@@ -13,6 +14,7 @@ export function MemberIdentityRow({
   dim = false,
   ringColor,
   secondary,
+  bot = false,
   className,
 }: {
   name: string
@@ -24,6 +26,7 @@ export function MemberIdentityRow({
   dim?: boolean
   ringColor?: string
   secondary?: React.ReactNode
+  bot?: boolean
   className?: string
 }) {
   return (
@@ -40,6 +43,7 @@ export function MemberIdentityRow({
       <div className="min-w-0 flex-1 space-y-0.5 text-left">
         <div className={cn("truncate text-sm leading-tight", dim && "text-muted-foreground")}>
           {name}
+          {bot && <Bot data-member-bot-mark aria-label="Bot" className="ml-1 inline size-3 align-baseline text-muted-foreground" />}
           {discriminator && (
             <span className="ml-1 text-xs font-normal tracking-wide text-muted-foreground">#{discriminator}</span>
           )}

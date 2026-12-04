@@ -31,6 +31,7 @@ import {
   type CommunityRole as Role,
 } from "@ameyateams/shared"
 import { MemberIdentityRow } from "./member-identity-row"
+import { useCanonicalCommunityIdentity } from "@/lib/community-db/projections"
 import { VirtualRows } from "../messages/virtual-cursor-list"
 
 type ManageConfirm = { kind: "leave" | "remove"; memberId: string }
@@ -357,6 +358,7 @@ function MemberRow({
   onRequestManage: (kind: "leave" | "remove", mem: Member) => void
   manageContext?: MemberManageContext
 }) {
+  const isBot = useCanonicalCommunityIdentity(mem.userId)?.kind === "bot"
   const button = (
     <button
       data-testid={tid.memberRow(mem.userId)}
@@ -370,6 +372,7 @@ function MemberRow({
         avatarSeed={mem.userId}
         presence={mem.status}
         dim={isPresenceOffline(mem.status)}
+        bot={isBot}
         secondary={hasStatus(mem.statusEmoji, mem.statusText) ? `${mem.statusEmoji} ${mem.statusText}` : undefined}
       />
     </button>
