@@ -1,5 +1,6 @@
 import { PiiResultSchema } from "./pii-contract"
 import { BotDaemonImProviderSchema, BotImStatusFrameStatusSchema } from "./im-contract"
+import { BotBusyStateSchema } from "./bot-live-status"
 import { z } from "zod"
 import { COMMUNITY_CONTRACT_VERSION } from "./community-contract"
 import { CommunityMachineSummarySchema, RuntimeModelDiscoveryResultSchema } from "./schemas"
@@ -353,6 +354,16 @@ const communityBotAuditEventSchema = z.strictObject({
   createdAt: string,
 }).refine((event) => Object.prototype.hasOwnProperty.call(event, "payload"))
 
+const communityBotBusySchema = z.strictObject({
+  type: z.literal("community:bot.busy"),
+  botId: string,
+  seq: z.number().int().nonnegative(),
+  state: BotBusyStateSchema,
+  tool: nullableString.optional(),
+  target: nullableString.optional(),
+  at: string,
+})
+
 const communityRuntimeModelsSchema = z.strictObject({
   type: z.literal("community:runtime.models"),
   machineId: z.string().min(1),
@@ -431,6 +442,7 @@ const commonCommunityEventSchemas = [
   communityRuntimeModelsSchema,
   communityMachineRemovedSchema,
   communityBotAuditEventSchema,
+  communityBotBusySchema,
   communityScheduleChangedSchema,
 ] as const
 
@@ -502,6 +514,7 @@ export type CommunityRuntimeModels = Extract<CommunityWsEvent, { type: "communit
 export type CommunityMachineUpdated = Extract<CommunityWsEvent, { type: "community:machine.updated" }>
 export type CommunityMachineRemoved = Extract<CommunityWsEvent, { type: "community:machine.removed" }>
 export type CommunityBotAuditEvent = Extract<CommunityWsEvent, { type: "community:bot.audit_event" }>
+export type CommunityBotBusy = Extract<CommunityWsEvent, { type: "community:bot.busy" }>
 export type CommunityBotImStatus = Extract<CommunityWsEvent, { type: "community:bot.im_status" }>
 export type CommunityScheduleChanged = Extract<CommunityWsEvent, { type: "community:schedule.changed" }>
 
@@ -577,6 +590,7 @@ export const WS_EVENTS = {
   BOT_IM_STATUS: "community:bot.im_status",
   MACHINE_REMOVED: "community:machine.removed",
   BOT_AUDIT_EVENT: "community:bot.audit_event",
+  BOT_BUSY: "community:bot.busy",
   SCHEDULE_CHANGED: "community:schedule.changed",
 } as const satisfies Record<string, CommunityWsEvent["type"]>
 

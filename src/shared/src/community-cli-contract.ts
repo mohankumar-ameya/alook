@@ -1,4 +1,5 @@
 import { MachineRefreshCommandSchema } from "./machine-refresh-contract";
+import type { AgentBusyMessage } from "./bot-live-status";
 import { PiiCommandSchema, type PiiCommand, type PiiResultFrame } from "./pii-contract";
 import {
   ImConfigSyncCommandSchema,
@@ -1208,6 +1209,11 @@ export interface HostControlChannel {
    * client's 8s auto-expire. Optional so LocalControlChannel can omit.
    */
   reportAgentTypingStop?(info: { agentId: AgentId; channelId: string }): void;
+  /**
+   * Emit an `agent_busy` frame (thinking / tool_call / writing / idle).
+   * Optional so LocalControlChannel can omit.
+   */
+  reportAgentBusy?(frame: AgentBusyMessage): void;
   /**
    * Report a bot audit event upward. Automatic idle-reset completions are
    * retained and replayed by the real WS channel until the server acknowledges

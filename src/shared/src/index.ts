@@ -103,6 +103,7 @@ export {
 } from "./constants/community";
 export type { NotifLevel, NotificationLevelValue, ParticipantSource, MentionKind } from "./constants/community";
 export * from "./provider-telemetry";
+export * from "./bot-live-status";
 export * from "./product-entitlements";
 export * from "./billing";
 export type { CheckoutAttempt } from "./db/billing-schema";
@@ -440,6 +441,7 @@ export type {
   CommunityMachineUpdated,
   CommunityMachineRemoved,
   CommunityBotAuditEvent,
+  CommunityBotBusy,
   CommunityBotImStatus,
   CommunityScheduleChanged,
   CommunityWsEvent,
