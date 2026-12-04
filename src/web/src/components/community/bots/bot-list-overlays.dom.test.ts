@@ -129,6 +129,7 @@ describe("renderBotListOverlaySlots", () => {
       "memberships",
       "webhooks",
       "activity",
+      "details",
       "bug",
       "deleteDialog",
       "resetDialog",

@@ -48,6 +48,11 @@ export type BotListController = {
   setWebhooksOpen: (open: boolean) => void
   webhooksGeneration: number
   openWebhooks: (bot: BotSummary) => void
+  detailsBot: BotSummary | null
+  detailsOpen: boolean
+  setDetailsOpen: (open: boolean) => void
+  detailsGeneration: number
+  openDetails: (bot: BotSummary) => void
   activityBot: BotSummary | null
   activityOpen: boolean
   activityGeneration: number
@@ -92,6 +97,7 @@ export type BotListOverlaySlots = {
   memberships: React.ReactElement | null
   webhooks: React.ReactElement | null
   activity: React.ReactElement
+  details: React.ReactElement | null
   bug: React.ReactElement | null
   deleteDialog: React.ReactElement
   resetDialog: React.ReactElement

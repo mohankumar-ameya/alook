@@ -62,6 +62,7 @@ export function WorkspaceHome({ page, onBack, onDm, onOpenProfile, onMachines }:
     createOpen: false, setCreateOpen: () => {}, editingBot, setEditingBot: edit, editOpen: false, setEditOpen: () => setPanel("Edit bot"),
     membershipBot: null, membershipsOpen: false, setMembershipsOpen: () => {}, membershipsGeneration: 0, openMemberships: openPanel("Servers & channels"),
     webhooksBot: null, webhooksOpen: false, setWebhooksOpen: () => {}, webhooksGeneration: 0, openWebhooks: openPanel("Webhooks"),
+    detailsBot: null, detailsOpen: false, setDetailsOpen: () => {}, detailsGeneration: 0, openDetails: () => {},
     activityBot: null, activityOpen: false, activityGeneration: 0, openActivity: (bot) => { edit(bot); setPanel("Activity") }, onActivityOpenChange: () => {}, onActivityOpenChangeComplete: () => {},
     bugReportBot: null, setBugReportBot: () => {}, bugReportOpen: false, setBugReportOpen: () => setPanel("Report a problem"),
     confirmDelete: null, setConfirmDelete: (bot) => { edit(bot); setPanel("Delete bot") }, confirmReset: null, setConfirmReset: (bot) => { edit(bot); setPanel("Reset session") },

@@ -369,6 +369,7 @@ describe("renderBotMachineGroup", () => {
     const openMemberships = vi.fn()
     const openWebhooks = vi.fn()
     const openActivity = vi.fn()
+    const openDetails = vi.fn()
     const setEditingBot = vi.fn()
     const setEditOpen = vi.fn()
     const setConfirmReset = vi.fn()
@@ -381,6 +382,7 @@ describe("renderBotMachineGroup", () => {
       openMemberships,
       openWebhooks,
       openActivity,
+      openDetails,
       setEditingBot,
       setEditOpen,
       setConfirmReset,
@@ -396,6 +398,7 @@ describe("renderBotMachineGroup", () => {
       " Chat",
       " Servers & channels",
       " Triggers",
+      " Usage",
       " View activity",
       " Edit",
       " Restart",
@@ -404,19 +407,21 @@ describe("renderBotMachineGroup", () => {
       " Delete",
     ])
     expect(items[2]).toHaveAttribute("data-testid", tid.botWebhooksMenu("b1"))
-    expect(items[5]).toHaveAttribute("data-testid", "bot-reset-session-item")
-    expect(items[6]).toHaveAttribute("data-testid", "bot-report-problem-item")
-    expect([0, 4, 6, 7].map((index) => items[index]!.firstElementChild?.localName))
-      .toEqual(["span", "span", "span", "span"])
+    expect(items[3]).toHaveAttribute("data-testid", tid.botUsageMenu("b1"))
+    expect(items[6]).toHaveAttribute("data-testid", "bot-reset-session-item")
+    expect(items[7]).toHaveAttribute("data-testid", "bot-report-problem-item")
+    expect([0, 3, 5, 7, 8].map((index) => items[index]!.firstElementChild?.localName))
+      .toEqual(["span", "span", "span", "span", "span"])
     expect(items[2]!.querySelectorAll("link-icon")).toHaveLength(1)
-    expect(items[3]!.querySelectorAll("activity-icon")).toHaveLength(1)
-    expect(items[5]!.querySelectorAll("reset-icon")).toHaveLength(1)
-    expect(items[8]).toHaveAttribute("data-variant", "destructive")
+    expect(items[4]!.querySelectorAll("activity-icon")).toHaveLength(1)
+    expect(items[6]!.querySelectorAll("reset-icon")).toHaveLength(1)
+    expect(items[9]).toHaveAttribute("data-variant", "destructive")
     for (const item of items) fireEvent.click(item)
     expect(chatWithBot).toHaveBeenCalledWith(item)
     expect(openMemberships).toHaveBeenCalledWith(item)
     expect(openWebhooks).toHaveBeenCalledWith(item)
     expect(openActivity).toHaveBeenCalledWith(item)
+    expect(openDetails).toHaveBeenCalledWith(item)
     expect(setEditingBot).toHaveBeenCalledWith(item)
     expect(setEditOpen).toHaveBeenCalledWith(true)
     expect(setConfirmReset).toHaveBeenCalledWith(item)

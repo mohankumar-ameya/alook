@@ -8,6 +8,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { BotDetailsDialog } from "./bot-details-dialog"
 import { AgentHelpGallery } from "@/components/community/onboarding-tiles/agent-help-gallery"
 import { BotMembershipsSheet } from "./bot-memberships-sheet"
 import { BotWebhooksSheet } from "./bot-webhooks-sheet"
@@ -55,6 +56,14 @@ export function renderBotListOverlaySlots(
         )}
       />
     ),
+    details: controller.detailsBot ? (
+      <BotDetailsDialog
+        key={`details:${controller.detailsGeneration}`}
+        bot={controller.detailsBot}
+        open={controller.detailsOpen}
+        onOpenChange={controller.setDetailsOpen}
+      />
+    ) : null,
     bug: controller.bugReportBot ? (
       <BugReportDialog
         key={`bug:${controller.bugReportBot.id}`}
