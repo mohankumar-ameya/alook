@@ -374,10 +374,10 @@ describe("CodexEventNormalizer — turn id tracking (for turn/steer expectedTurn
       kind: "telemetry",
       usage: { input: 25, output: 8, cache: 15 },
     })]);
-    expect(n.normalizeLine(rootUsage)).toEqual([expect.objectContaining({
-      kind: "telemetry",
-      usage: { input: 17, output: 4, cache: 3 },
-    })]);
+    expect(n.normalizeLine(rootUsage)).toEqual([
+      { kind: "telemetry", name: "context_usage", source: "codex_raw_response_completed", tokens: 24 },
+      expect.objectContaining({ kind: "telemetry", usage: { input: 17, output: 4, cache: 3 } }),
+    ]);
     expect(n.normalizeLine(childUsage)).toEqual([]);
     expect(n.normalizeLine(rootUsage)).toEqual([]);
 
@@ -559,6 +559,11 @@ describe("CodexEventNormalizer — complete owned event family", () => {
     });
     expect(n.normalizeLine(first)).toEqual([{
       kind: "telemetry",
+      name: "context_usage",
+      source: "codex_raw_response_completed",
+      tokens: 134,
+    }, {
+      kind: "telemetry",
       name: "token_usage",
       source: "codex_raw_response_completed",
       usage: { input: 60, output: 14, cache: 60 },
@@ -569,10 +574,10 @@ describe("CodexEventNormalizer — complete owned event family", () => {
       turnId: "turn",
       responseId: "response-2",
       usage: { inputTokens: 30, cachedInputTokens: 5, cacheWriteInputTokens: 0, outputTokens: 7 },
-    }))).toEqual([expect.objectContaining({
-      kind: "telemetry",
-      usage: { input: 25, output: 7, cache: 5 },
-    })]);
+    }))).toEqual([
+      expect.objectContaining({ name: "context_usage", tokens: 37 }),
+      expect.objectContaining({ kind: "telemetry", usage: { input: 25, output: 7, cache: 5 } }),
+    ]);
     const terminal = n.normalizeLine(notify("turn/completed", {
       threadId: "root",
       turn: { id: "turn", status: "completed" },
@@ -588,7 +593,7 @@ describe("CodexEventNormalizer — complete owned event family", () => {
       turnId: "turn-2",
       responseId: "response-1",
       usage: { inputTokens: 2, cachedInputTokens: 0, cacheWriteInputTokens: 0, outputTokens: 1 },
-    }))).toHaveLength(1);
+    }))).toHaveLength(2);
     n.normalizeLine(notify("turn/completed", {
       threadId: "root",
       turn: { id: "turn-2", status: "completed" },

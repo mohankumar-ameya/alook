@@ -518,6 +518,14 @@ export type CoreAgentEventPayload =
       readonly status: "available" | "unavailable";
     }
   | {
+      readonly type: "context_usage";
+      readonly turnId?: string;
+      readonly source: string;
+      /** Tokens the provider saw for the latest model call (prompt incl. cache + output). */
+      readonly tokens: number;
+      readonly model?: string;
+    }
+  | {
       readonly type: "rate_limits";
       readonly turnId?: string;
       readonly source: string;
