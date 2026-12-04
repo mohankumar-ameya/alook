@@ -1,4 +1,5 @@
 import { BOT_AUDIT_TEXT_MAX_BYTES, type AgentModelReport } from "@ameyateams/shared";
+import type { BotBusyUpdate } from "../telemetry/botBusyReporter.js";
 import { MEMORY_MAINTENANCE_PROMPT } from "./memoryMaintenancePrompt.js";
 import {
   reduceManager,
@@ -246,6 +247,7 @@ export interface ManagerRuntimeOpts {
   onTokenUsageStatus?: (info: { agentId: string; backendId: BuiltinBackendId; status: "available" | "unavailable" }) => void;
   onTokenUsage?: (info: { agentId: string; backendId: BuiltinBackendId; usage: TokenUsageDelta; identity?: TokenUsageIdentity }) => void;
   onProviderQuota?: (info: { agentId: string; backendId: BuiltinBackendId; quota: ProviderQuotaObservation }) => void;
+  onBotBusy?: (agentId: string, busy: BotBusyUpdate) => void;
   onBotAuditEvent?: (
     agentId: string,
     event:
@@ -444,6 +446,27 @@ export function extractToolAudit(
   }
   return { name, target: truncateTargetToCodeUnits(target), suppressed: false };
 }
+export function botBusyForEvent(event: { type: string; name?: string; input?: unknown }): BotBusyUpdate | null {
+  switch (event.type) {
+    case "turn_started":
+    case "tool_finished":
+    case "assistant_reasoning_completed":
+      return { state: "thinking" };
+    case "tool_started": {
+      const audit = extractToolAudit(event.name ?? "", event.input);
+      if (audit.suppressed) return { state: "writing" };
+      return audit.target !== undefined
+        ? { state: "tool_call", tool: audit.name, target: audit.target }
+        : { state: "tool_call", tool: audit.name };
+    }
+    case "turn_completed":
+    case "session_failed":
+    case "session_closed":
+      return { state: "idle" };
+    default:
+      return null;
+  }
+}
 export function truncateAuditText(
   text: string
 ): { text: string; truncated: boolean; chars: number } {
@@ -493,6 +516,7 @@ export class AgentProcessManager {
       | "onTokenUsageStatus"
       | "onTokenUsage"
       | "onProviderQuota"
+      | "onBotBusy"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -514,6 +538,7 @@ export class AgentProcessManager {
       | "onTokenUsageStatus"
       | "onTokenUsage"
       | "onProviderQuota"
+      | "onBotBusy"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -2108,6 +2133,16 @@ export class AgentProcessManager {
           } catch (err) {
             this.log.debug("audit emit failed (tool_call)", { agentId, err: String(err) });
           }
+        }
+      }
+    }
+    if (this.opts.onBotBusy && !sessionSuperseded) {
+      const busy = botBusyForEvent(event);
+      if (busy) {
+        try {
+          this.opts.onBotBusy(agentId, busy);
+        } catch (err) {
+          this.log.debug("busy emit failed", { agentId, err: String(err) });
         }
       }
     }

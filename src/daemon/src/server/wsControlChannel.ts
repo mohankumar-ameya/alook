@@ -1,5 +1,5 @@
 
-import { type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
+import { type AgentBusyMessage, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
 import type {
   HostControlChannel,
   HostCommand,
@@ -107,6 +107,7 @@ type OutboundFrame =
   | ({ type: "agent_activity" } & HostAgentActivity)
   | { type: "agent_typing"; agentId: AgentId; channelId: string }
   | { type: "agent_typing_stop"; agentId: AgentId; channelId: string }
+  | AgentBusyMessage
   | {
       type: "agent_wake_ack";
       agentId: AgentId;
@@ -307,6 +308,15 @@ export class WsControlChannel implements HostControlChannel {
    */
   reportAgentTypingStop(info: { agentId: AgentId; channelId: string }): void {
     this.sendFrame({ type: "agent_typing_stop", ...info });
+  }
+
+  /**
+   * Emit an `agent_busy` frame (daemon → server). Fire-and-forget like typing:
+   * the reporter re-asserts active states on a heartbeat, so a dropped frame
+   * self-heals.
+   */
+  reportAgentBusy(frame: AgentBusyMessage): void {
+    this.sendFrame(frame);
   }
 
   /**

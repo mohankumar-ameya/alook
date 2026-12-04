@@ -48,7 +48,7 @@ import {
   DaemonSelfSleepScheduler,
   type DaemonSelfSleepClock,
 } from "./daemonSelfSleep.js";
-import { DailyTokenUsageStore } from "../telemetry/index.js";
+import { BotBusyReporter, DailyTokenUsageStore } from "../telemetry/index.js";
 import { createRecentContextPromptAppender } from "./recentContextPrompt.js";
 
 // Cold-start warmup backoff schedule (ms).
@@ -315,6 +315,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
   const workingDirectoryBase = opts.workingDirectoryBase ?? fallbackBase;
   const workdirFor = (agentId: string) => `${workingDirectoryBase}/${agentId}`;
   const dailyTokenUsage = new DailyTokenUsageStore(workingDirectoryBase);
+  const botBusy = new BotBusyReporter((frame) => channelRef?.reportAgentBusy?.(frame));
   const localPiiStore = new PiiStore(opts.fsmTraceDir ?? workingDirectoryBase);
   const imConnectorManager = new ImConnectorManager({
     stateRootDir: opts.fsmTraceDir ?? workingDirectoryBase,
@@ -1064,7 +1065,11 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
         }
       } else {
         emitTypingStopsAndClear(info.agentId);
+        botBusy.idle(info.agentId);
       }
+    },
+    onBotBusy: (agentId, busy) => {
+      if (!stopping) botBusy.update(agentId, busy);
     },
     onTokenUsageStatus: ({ agentId, backendId, status }) => { tokenUsageAvailability.set(agentId, { backendId, status }); reportTelemetryForIdleAgent(agentId); },
     onTokenUsage: ({ agentId, usage, identity }) => {
@@ -1313,6 +1318,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
       stopping = true;
       stopAbort.abort();
       clearInterval(quotaRefreshTimer);
+      botBusy.dispose();
       const failures: unknown[] = [];
       try {
         const saved = new Map(interruptedTurns.map(record => [record.agentId, record]));
