@@ -26,6 +26,7 @@ vi.mock("@ameyateams/shared", async () => {
   return {
     ...actual,
     queries: {
+      communityBotUsage: { latestTurnModels: async () => new Map() },
       communityBot: {
         countLiveBotsForOwner: (...a: unknown[]) => mockCountLiveBotsForOwner(...a),
         getMachineForOwner: (...a: unknown[]) => mockGetMachineForOwner(...a),
