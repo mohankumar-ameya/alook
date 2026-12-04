@@ -1,5 +1,6 @@
 "use client"
 
+import { BotTurnFootnote } from "./bot-turn-footnote"
 import { memo, useRef } from "react"
 import { SmilePlus, MessagesSquare, UserPlus, Reply, MoreHorizontal, X, Share, Check } from "@/components/icons/lucide"
 import { Button } from "@/components/ui/button"
@@ -400,6 +401,7 @@ function useMessageRowView({
               onOpenPage={onOpenPage}
               onImageLoad={onImageLoad}
             />
+            {authorIsBot && <BotTurnFootnote messageId={m.id} />}
           </>,
           footer: <>
             {m.reactions && (
