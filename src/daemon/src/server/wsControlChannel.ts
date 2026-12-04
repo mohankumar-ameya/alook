@@ -1,5 +1,5 @@
 
-import { type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
+import { type AgentBusyMessage, type AgentContextUsageMessage, type BotTurnUsageMessage, type HostMemoryListFrame, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
 import type {
   HostControlChannel,
   HostCommand,
@@ -107,6 +107,10 @@ type OutboundFrame =
   | ({ type: "agent_activity" } & HostAgentActivity)
   | { type: "agent_typing"; agentId: AgentId; channelId: string }
   | { type: "agent_typing_stop"; agentId: AgentId; channelId: string }
+  | AgentBusyMessage
+  | AgentContextUsageMessage
+  | BotTurnUsageMessage
+  | HostMemoryListFrame
   | {
       type: "agent_wake_ack";
       agentId: AgentId;
@@ -307,6 +311,37 @@ export class WsControlChannel implements HostControlChannel {
    */
   reportAgentTypingStop(info: { agentId: AgentId; channelId: string }): void {
     this.sendFrame({ type: "agent_typing_stop", ...info });
+  }
+
+  /**
+   * Emit an `agent_busy` frame (daemon → server). Fire-and-forget like typing:
+   * the reporter re-asserts active states on a heartbeat, so a dropped frame
+   * self-heals.
+   */
+  reportAgentBusy(frame: AgentBusyMessage): void {
+    this.sendFrame(frame);
+  }
+
+  /**
+   * Emit an `agent_context_usage` frame (daemon → server). Fire-and-forget:
+   * the next throttled snapshot supersedes a dropped one.
+   */
+  reportAgentContextUsage(frame: AgentContextUsageMessage): void {
+    this.sendFrame(frame);
+  }
+
+  /**
+   * Emit a `bot_turn_usage` frame (daemon → server) once per completed turn.
+   * Point-in-time: a frame dropped while disconnected is not replayed; the
+   * daily totals still arrive through `agent_activity`.
+   */
+  reportBotTurnUsage(frame: BotTurnUsageMessage): void {
+    this.sendFrame(frame);
+  }
+
+  /** Reply to `memory:list` (daemon → server): file metadata only. */
+  reportMemoryList(frame: HostMemoryListFrame): void {
+    this.sendFrame(frame);
   }
 
   /**

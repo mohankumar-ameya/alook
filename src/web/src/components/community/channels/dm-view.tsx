@@ -1,5 +1,6 @@
 "use client"
 
+import { BotBusyStatus } from "@/components/community/bots/bot-busy-status"
 import { Lock } from "@/components/icons/lucide";
 import { EmptyState } from "../empty-state"
 import { useCanonicalMessagesById } from "@/lib/community-db/projections"
@@ -445,6 +446,7 @@ export function DmView({ dmId, routeCommitted = true }: { dmId: string; routeCom
       header={dm ? <DmHeader
         dm={dm}
         titleState={titleState}
+        titleDetail={<BotBusyStatus botId={dm.userId} className="shrink" />}
         onBack={goBack}
         onRetryIdentity={!peerProfile?.name ? () => { void dmsQuery.refetch({ cancelRefetch: false }) } : undefined}
         retryingIdentity={dmsQuery.isFetching}

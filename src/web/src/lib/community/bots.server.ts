@@ -27,12 +27,14 @@ export async function readCommunityBots(db: Database, userId: string) {
     userId,
     usageSinceDay,
   )
+  const latestModels = await queries.communityBotUsage.latestTurnModels(db, bots.map((bot) => bot.id))
   const withUsage = bots.map((bot) => {
     const { tokenUsageTimeZone, ...publicBot } = bot
     const usageDays = tokenUsageDayWindow(now, tokenUsageTimeZone)
     return {
       ...publicBot,
       image: canonicalUserImage(bot.id, bot.image, bot.avatarVersion),
+      latestTurnModel: latestModels.get(bot.id) ?? null,
       usage: {
         capability: tokenUsageCapability(bot.runtime),
         days: usageDays.map((day, index) => {

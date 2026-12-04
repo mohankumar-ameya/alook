@@ -1,5 +1,17 @@
 import {
   AgentActivityMessageSchema,
+  AgentBusyMessageSchema,
+  AgentContextUsageMessageSchema,
+  BOT_TURN_USAGE_PUSH_MIN_INTERVAL_MS,
+  BOT_TURN_USAGE_PUSH_STORAGE_PREFIX,
+  BotTurnUsageMessageSchema,
+  BOT_BUSY_STORAGE_PREFIX,
+  BOT_CONTEXT_STORAGE_PREFIX,
+  botContextUsageChanged,
+  botContextUsageFromFrame,
+  type BotContextUsage,
+  botBusySnapshotFromFrame,
+  redactBotBusySnapshot,
   AgentModelReportSchema,
   DAILY_TOKEN_USAGE_WINDOW_DAYS,
   DailyUsageSnapshotSchema,
@@ -318,6 +330,166 @@ export async function handleTypingStopFrame(
     ),
     isMatch: (binding) => binding.machineId === identity.machineId,
     write: () => fanOutTypingStop(context, agentId, channelId),
+  })
+  return true
+}
+
+/**
+ * Busy state is live-only: the latest snapshot per bot lives in this machine
+ * DO's storage (cleared on idle) and fans out twice. The bot's presence
+ * audience receives the state with tool name and target stripped; the owner's
+ * user DO receives the full snapshot. Clients merge both by `seq`.
+ */
+export async function handleBusyFrame(
+  context: WsDurableContext,
+  parsed: unknown,
+  identity: CommunityMachineIdentity,
+): Promise<boolean> {
+  const busyParse = AgentBusyMessageSchema.safeParse(parsed)
+  if (!busyParse.success) return false
+
+  const frame = busyParse.data
+  const db = createDb(context.env.DB)
+  await handleFrameForBoundBot(context, {
+    frameType: "agent_busy",
+    agentId: frame.agentId,
+    machineId: identity.machineId,
+    resolveBinding: () => withD1Retry(
+      () => queries.communityBot.getBotBindingWithOwner(db, frame.agentId),
+      { route: "ws-do:agent-busy-binding" },
+    ),
+    isMatch: (binding) => binding.machineId === identity.machineId && (binding.isActive || frame.state === "idle"),
+    write: async (binding) => {
+      const snapshot = botBusySnapshotFromFrame(frame, new Date().toISOString())
+      const key = BOT_BUSY_STORAGE_PREFIX + frame.agentId
+      if (snapshot.state === "idle") await context.ctx.storage.delete(key)
+      else await context.ctx.storage.put(key, snapshot)
+      await broadcastToAudience(context, frame.agentId, {
+        type: WS_EVENTS.BOT_BUSY,
+        ...redactBotBusySnapshot(snapshot),
+      })
+      if (snapshot.tool !== null || snapshot.target !== null) {
+        await notifyUserDO(context, binding.ownerUserId, { type: WS_EVENTS.BOT_BUSY, ...snapshot })
+      }
+    },
+  })
+  return true
+}
+
+/**
+ * Context-window snapshots: the latest per bot lives in this machine DO's
+ * storage. Only a meaningful change (whole-percent move, compaction, model
+ * change, 30s staleness) is mirrored onto the bot binding for the bot list
+ * and broadcast to the bot's presence audience.
+ */
+export async function handleContextUsageFrame(
+  context: WsDurableContext,
+  parsed: unknown,
+  identity: CommunityMachineIdentity,
+): Promise<boolean> {
+  const contextParse = AgentContextUsageMessageSchema.safeParse(parsed)
+  if (!contextParse.success) return false
+
+  const frame = contextParse.data
+  const db = createDb(context.env.DB)
+  await handleFrameForBoundBot(context, {
+    frameType: "agent_context_usage",
+    agentId: frame.agentId,
+    machineId: identity.machineId,
+    resolveBinding: () => withD1Retry(
+      () => queries.communityBot.getBotBinding(db, frame.agentId),
+      { route: "ws-do:agent-context-binding" },
+    ),
+    isMatch: (binding) => binding.machineId === identity.machineId,
+    write: async () => {
+      const key = BOT_CONTEXT_STORAGE_PREFIX + frame.agentId
+      const usage = botContextUsageFromFrame(frame, new Date().toISOString())
+      const prior = await context.ctx.storage.get<BotContextUsage>(key)
+      const changed = botContextUsageChanged(prior, usage)
+      if (!changed && prior) return
+      await context.ctx.storage.put(key, usage)
+      await withD1Retry(
+        () => queries.communityBot.setBotContextUsage(db, frame.agentId, identity.machineId, usage),
+        { route: "ws-do:agent-context-usage" },
+      )
+      await broadcastToAudience(context, frame.agentId, {
+        type: WS_EVENTS.BOT_CONTEXT_USAGE,
+        botId: frame.agentId,
+        usage,
+      })
+    },
+  })
+  return true
+}
+
+const TURN_MESSAGE_CLOCK_SLACK_MS = 5_000
+
+/**
+ * One record per completed turn. The turn's last bot message is resolved in
+ * the reported channel inside the turn window (channel + created_at index),
+ * the row is inserted once per (bot, turn) and rolled into the daily row.
+ * Live pushes go only to that channel's current viewers, at most one per bot
+ * per 500ms; the channel usage read covers anything skipped.
+ */
+export async function handleTurnUsageFrame(
+  context: WsDurableContext,
+  parsed: unknown,
+  identity: CommunityMachineIdentity,
+): Promise<boolean> {
+  const turnParse = BotTurnUsageMessageSchema.safeParse(parsed)
+  if (!turnParse.success) return false
+
+  const frame = turnParse.data
+  const db = createDb(context.env.DB)
+  await handleFrameForBoundBot(context, {
+    frameType: "bot_turn_usage",
+    agentId: frame.agentId,
+    machineId: identity.machineId,
+    resolveBinding: () => withD1Retry(
+      () => queries.communityBot.getBotBinding(db, frame.agentId),
+      { route: "ws-do:bot-turn-usage-binding" },
+    ),
+    isMatch: (binding) => binding.machineId === identity.machineId,
+    write: async () => {
+      const lastMessageId = frame.channelId
+        ? await withD1Retry(
+          () => queries.communityBotUsage.findLastBotMessageInTurn(db, {
+            channelId: frame.channelId!,
+            botId: frame.agentId,
+            since: new Date(Date.parse(frame.startedAt) - TURN_MESSAGE_CLOCK_SLACK_MS).toISOString(),
+            until: new Date(Date.parse(frame.finishedAt) + TURN_MESSAGE_CLOCK_SLACK_MS).toISOString(),
+          }),
+          { route: "ws-do:bot-turn-usage-message" },
+        )
+        : null
+      const turn = await withD1Retry(
+        () => queries.communityBotUsage.insertBotTurnUsage(db, { ...frame, machineId: identity.machineId, lastMessageId }),
+        { route: "ws-do:bot-turn-usage-insert" },
+      )
+      if (!turn) return
+      await withD1Retry(
+        () => queries.communityBotUsage.addTurnToDailyUsage(db, {
+          botId: frame.agentId,
+          day: frame.day,
+          model: frame.model,
+          cacheReadTokens: frame.cacheReadTokens,
+          cacheCreationTokens: frame.cacheCreationTokens,
+          now: new Date().toISOString(),
+        }),
+        { route: "ws-do:bot-turn-usage-daily" },
+      )
+      if (!turn.channelId) return
+      const pushKey = BOT_TURN_USAGE_PUSH_STORAGE_PREFIX + frame.agentId
+      const now = Date.now()
+      const lastPush = await context.ctx.storage.get<number>(pushKey)
+      if (lastPush !== undefined && now - lastPush < BOT_TURN_USAGE_PUSH_MIN_INTERVAL_MS) return
+      await context.ctx.storage.put(pushKey, now)
+      await fanOutTyping(context, frame.agentId, turn.channelId, {
+        type: WS_EVENTS.BOT_TURN_USAGE,
+        botId: frame.agentId,
+        turn,
+      })
+    },
   })
   return true
 }

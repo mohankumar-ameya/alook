@@ -1,4 +1,7 @@
 import { BOT_AUDIT_TEXT_MAX_BYTES, type AgentModelReport } from "@ameyateams/shared";
+import type { BotBusyUpdate } from "../telemetry/botBusyReporter.js";
+import type { ContextUsageUpdate } from "../telemetry/contextUsageReporter.js";
+import type { TurnUsageUpdate } from "../telemetry/turnUsageTracker.js";
 import { MEMORY_MAINTENANCE_PROMPT } from "./memoryMaintenancePrompt.js";
 import {
   reduceManager,
@@ -246,6 +249,9 @@ export interface ManagerRuntimeOpts {
   onTokenUsageStatus?: (info: { agentId: string; backendId: BuiltinBackendId; status: "available" | "unavailable" }) => void;
   onTokenUsage?: (info: { agentId: string; backendId: BuiltinBackendId; usage: TokenUsageDelta; identity?: TokenUsageIdentity }) => void;
   onProviderQuota?: (info: { agentId: string; backendId: BuiltinBackendId; quota: ProviderQuotaObservation }) => void;
+  onBotBusy?: (agentId: string, busy: BotBusyUpdate) => void;
+  onContextUsage?: (agentId: string, update: ContextUsageUpdate) => void;
+  onTurnUsage?: (agentId: string, update: TurnUsageUpdate) => void;
   onBotAuditEvent?: (
     agentId: string,
     event:
@@ -444,6 +450,33 @@ export function extractToolAudit(
   }
   return { name, target: truncateTargetToCodeUnits(target), suppressed: false };
 }
+const ALOOK_MESSAGE_SEND_RE = /^alook\s+message\s+send\b/;
+
+export function botBusyForEvent(event: { type: string; name?: string; input?: unknown }): BotBusyUpdate | null {
+  switch (event.type) {
+    case "turn_started":
+    case "tool_finished":
+    case "assistant_reasoning_completed":
+      return { state: "thinking" };
+    case "tool_started": {
+      const audit = extractToolAudit(event.name ?? "", event.input);
+      if (audit.suppressed) {
+        return ALOOK_MESSAGE_SEND_RE.test(pickCommandString(event.input)?.trimStart() ?? "")
+          ? { state: "writing" }
+          : { state: "thinking" };
+      }
+      return audit.target !== undefined
+        ? { state: "tool_call", tool: audit.name, target: audit.target }
+        : { state: "tool_call", tool: audit.name };
+    }
+    case "turn_completed":
+    case "session_failed":
+    case "session_closed":
+      return { state: "idle" };
+    default:
+      return null;
+  }
+}
 export function truncateAuditText(
   text: string
 ): { text: string; truncated: boolean; chars: number } {
@@ -493,6 +526,9 @@ export class AgentProcessManager {
       | "onTokenUsageStatus"
       | "onTokenUsage"
       | "onProviderQuota"
+      | "onBotBusy"
+      | "onContextUsage"
+      | "onTurnUsage"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -514,6 +550,9 @@ export class AgentProcessManager {
       | "onTokenUsageStatus"
       | "onTokenUsage"
       | "onProviderQuota"
+      | "onBotBusy"
+      | "onContextUsage"
+      | "onTurnUsage"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -2111,6 +2150,16 @@ export class AgentProcessManager {
         }
       }
     }
+    if (this.opts.onBotBusy && !sessionSuperseded) {
+      const busy = botBusyForEvent(event);
+      if (busy) {
+        try {
+          this.opts.onBotBusy(agentId, busy);
+        } catch (err) {
+          this.log.debug("busy emit failed", { agentId, err: String(err) });
+        }
+      }
+    }
     if (event.type === "session_started") {
       this.dispatch({
         type: "backend_session",
@@ -2129,6 +2178,44 @@ export class AgentProcessManager {
         sessionId: event.backendSessionId,
         runtime: runtimeId,
       });
+    }
+    if (this.opts.onContextUsage && !sessionSuperseded) {
+      const context = event.type === "context_usage"
+        ? { kind: "usage" as const, tokens: event.tokens, ...(event.model ? { model: event.model } : {}) }
+        : event.type === "compaction_finished"
+          ? { kind: "compacted" as const }
+          : event.type === "session_started"
+            ? { kind: "session" as const }
+            : null;
+      if (context) {
+        try {
+          this.opts.onContextUsage(agentId, context);
+        } catch (err) {
+          this.log.debug("context usage emit failed", { agentId, err: String(err) });
+        }
+      }
+    }
+    if (this.opts.onTurnUsage && !sessionSuperseded) {
+      const turnUsage: TurnUsageUpdate | null = event.type === "turn_started"
+        ? { kind: "turn_started", turnId: event.turnId, sessionId: this.liveSessions.get(agentId) ?? null }
+        : event.type === "context_usage" && event.call
+          ? {
+              kind: "call",
+              call: event.call,
+              ...(event.turnId ? { turnId: event.turnId } : {}),
+              ...(event.callId ? { callId: event.callId } : {}),
+              ...(event.model ? { model: event.model } : {}),
+            }
+          : event.type === "turn_completed"
+            ? { kind: "turn_completed", turnId: event.turnId }
+            : null;
+      if (turnUsage) {
+        try {
+          this.opts.onTurnUsage(agentId, turnUsage);
+        } catch (err) {
+          this.log.debug("turn usage emit failed", { agentId, err: String(err) });
+        }
+      }
     }
     if (event.type === "token_usage_status") this.opts.onTokenUsageStatus?.({ agentId, backendId: runtimeId, status: event.status });
     if (event.type === "token_usage") {

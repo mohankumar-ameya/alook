@@ -48,6 +48,18 @@ describe("MessageAuthorLine", () => {
     expect(time.previousElementSibling).toHaveAttribute("title", "Share author")
   })
 
+  it("labels a bot author with a badge and an auto tag after the timestamp", () => {
+    const bot = render(<MessageAuthorLine authorName="Helper" timestamp="12:34" bot />)
+    expect(bot.container.querySelector("[data-message-bot-badge]")).toHaveTextContent("Bot")
+    expect(bot.container.querySelector("time")).toHaveTextContent(/^12:34$/)
+    expect(bot.container.querySelector("time")!.nextElementSibling).toHaveTextContent("· auto")
+    bot.unmount()
+
+    const human = render(<MessageAuthorLine authorName="Alice" timestamp="12:34" />)
+    expect(human.container.querySelector("[data-message-bot-badge]")).toBeNull()
+    expect(human.container.querySelector("[data-message-bot-auto]")).toBeNull()
+  })
+
   it("omits an absent timestamp without adding an empty time element", () => {
     const renderer = render(<MessageAuthorLine authorName="Deleted user" />)
     expect(renderer.container.querySelector("time")).toBeNull()

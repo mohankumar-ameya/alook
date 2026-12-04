@@ -24,8 +24,10 @@ vi.mock("@/lib/community-db/projections", async (importOriginal) => ({
     ? { userId, name: "Alice", discriminator: "", avatar: "A", avatarVersion: 0 }
     : undefined,
   useCanonicalCommunityIdentity: (userId: string | null | undefined) => userId === "u1"
-    ? { userId, name: "Alice", discriminator: "", avatar: "A", avatarVersion: 0 }
-    : undefined,
+    ? { userId, name: "Alice", discriminator: "", avatar: "A", avatarVersion: 0, kind: "human" }
+    : userId === "b1"
+      ? { userId, name: "Helper", discriminator: "", avatar: "H", avatarVersion: 0, kind: "bot" }
+      : undefined,
 }))
 vi.mock("./emoji-picker-interactive", async () => {
   const ReactModule = await import("react")
@@ -189,7 +191,23 @@ describe("Message author line", () => {
     expect(onToggleSelect).toHaveBeenCalledOnce()
   })
 
+  it("marks bot-authored rows with a badge and tint while human rows stay plain", () => {
+    const bot = rtlRender(makeTree({ m: baseMsg({ id: "mb", authorId: "b1" }) }))
+    expect(bot.container.querySelector("[data-message-bot-badge]")).toHaveTextContent("Bot")
+    expect(bot.container.querySelectorAll("[data-message-bot-tint]")).toHaveLength(1)
+    expect(bot.container.querySelector("[data-message-bot-tint]")).toHaveClass("bot-message-rail")
+    expect(row(bot)).toHaveClass("isolate")
+    bot.unmount()
 
+    const groupedBot = rtlRender(makeTree({ m: baseMsg({ id: "mg", authorId: "b1", grouped: true }) }))
+    expect(groupedBot.container.querySelector("[data-message-bot-badge]")).toBeNull()
+    expect(groupedBot.container.querySelectorAll("[data-message-bot-tint]")).toHaveLength(1)
+    groupedBot.unmount()
+
+    const human = rtlRender(makeTree({ m: baseMsg({ id: "mh", authorId: "u1" }) }))
+    expect(human.container.querySelector("[data-message-bot-badge]")).toBeNull()
+    expect(human.container.querySelector("[data-message-bot-tint]")).toBeNull()
+  })
 })
 
 describe("Message memo comparator", () => {

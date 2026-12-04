@@ -523,7 +523,11 @@ export async function handleScopeRoomFetch(
       return Response.json({ error: "invalid typing payload" }, { status: 400 })
     }
     const normalized = validateCommunityWsEvent(body.event)
-    if (!normalized.ok || (normalized.event.type !== WS_EVENTS.TYPING_START && normalized.event.type !== WS_EVENTS.TYPING_STOP)) {
+    if (!normalized.ok || (
+      normalized.event.type !== WS_EVENTS.TYPING_START
+      && normalized.event.type !== WS_EVENTS.TYPING_STOP
+      && normalized.event.type !== WS_EVENTS.BOT_TURN_USAGE
+    )) {
       return Response.json({ error: "invalid typing event" }, { status: 400 })
     }
     const now = Date.now()

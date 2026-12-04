@@ -1,4 +1,5 @@
 import { appendMemoryCommit } from "../memory/commit.js";
+import { listMemoryFiles } from "../memory/memoryFiles.js";
 import { resolveProxyAuditOperation } from "../credentials/route-policy.js";
 import { scrubRuntimeErrorDiagnosticText } from "../runtime/errorDiagnostics.js";
 
@@ -27,7 +28,7 @@ import type { HostLaunchContext } from "../manager/hostContext.js";
 import type { RuntimeConfig } from "../runtimeConfig.js";
 import type { HostCommand } from "../server/contract.js";
 import { formatHandle } from "@ameyateams/shared/lib/discriminator";
-import { isProviderQuotaBackend, makeRuntimeConfig, resolveModelConfig, tokenUsageCapability, type DaemonImTriggerConfig, type DiagnosticCollectCommand } from "@ameyateams/shared";
+import { dayKeyInTimeZone, isProviderQuotaBackend, makeRuntimeConfig, resolveModelConfig, tokenUsageCapability, type DaemonImTriggerConfig, type DiagnosticCollectCommand } from "@ameyateams/shared";
 import { createBuiltinAgentDriverSdk, readBuiltinProviderQuota, supportsBuiltinQuotaPolling } from "@ameyateams/agent-driver/host";
 import type { BuiltinBackendId, ProviderQuotaObservation } from "@ameyateams/agent-driver";
 import type { HostAgentActivity, ProviderQuotaSnapshot } from "@ameyateams/shared";
@@ -48,7 +49,7 @@ import {
   DaemonSelfSleepScheduler,
   type DaemonSelfSleepClock,
 } from "./daemonSelfSleep.js";
-import { DailyTokenUsageStore } from "../telemetry/index.js";
+import { BotBusyReporter, ContextUsageReporter, DailyTokenUsageStore, TurnUsageTracker } from "../telemetry/index.js";
 import { createRecentContextPromptAppender } from "./recentContextPrompt.js";
 
 // Cold-start warmup backoff schedule (ms).
@@ -315,6 +316,15 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
   const workingDirectoryBase = opts.workingDirectoryBase ?? fallbackBase;
   const workdirFor = (agentId: string) => `${workingDirectoryBase}/${agentId}`;
   const dailyTokenUsage = new DailyTokenUsageStore(workingDirectoryBase);
+  const botBusy = new BotBusyReporter((frame) => channelRef?.reportAgentBusy?.(frame));
+  const turnUsage = new TurnUsageTracker(
+    (frame) => channelRef?.reportBotTurnUsage?.(frame),
+    (at) => dayKeyInTimeZone(at, dailyTokenUsage.timeZone),
+  );
+  const contextUsage = new ContextUsageReporter(
+    (frame) => channelRef?.reportAgentContextUsage?.(frame),
+    (agentId) => botsById.get(agentId)?.modelName ?? null,
+  );
   const localPiiStore = new PiiStore(opts.fsmTraceDir ?? workingDirectoryBase);
   const imConnectorManager = new ImConnectorManager({
     stateRootDir: opts.fsmTraceDir ?? workingDirectoryBase,
@@ -601,7 +611,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
       imConnectorManager.sendExternalReply(agentId, externalRef, text, attachments),
     // Bot audit log — Producer B (authoritative for `alook <sub>`). Fires
     // ONLY on `verdict.ok === true`, before the upstream request is written.
-    onProxyRequest: (agentId, _method, _pathname, metadata, subcommand) => {
+    onProxyRequest: (agentId, _method, pathname, metadata, subcommand) => {
       if (!subcommand) return;
 
       const context = managerRef?.auditContext(agentId);
@@ -610,6 +620,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
         payload: { subcommand, ...(metadata ? { propertyType: metadata.propertyType } : {}) },
       }, context);
 
+      if (subcommand === "send") turnUsage.recordSend(agentId, pathname);
       emitImplicitTypingStopOnSend({
         subcommand,
         agentId,
@@ -1064,7 +1075,17 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
         }
       } else {
         emitTypingStopsAndClear(info.agentId);
+        botBusy.idle(info.agentId);
       }
+    },
+    onBotBusy: (agentId, busy) => {
+      if (!stopping) botBusy.update(agentId, busy);
+    },
+    onContextUsage: (agentId, update) => {
+      if (!stopping) contextUsage.update(agentId, update);
+    },
+    onTurnUsage: (agentId, update) => {
+      if (!stopping) turnUsage.update(agentId, update);
     },
     onTokenUsageStatus: ({ agentId, backendId, status }) => { tokenUsageAvailability.set(agentId, { backendId, status }); reportTelemetryForIdleAgent(agentId); },
     onTokenUsage: ({ agentId, usage, identity }) => {
@@ -1149,6 +1170,9 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
     runtimeReport: opts.runtimeReport,
     supportsMachineStop: typeof opts.onStopRequested === "function",
     supportsMachineRefresh: typeof opts.handleRefresh === "function",
+    listMemoryFiles: async (botId) => botsById.has(botId)
+      ? listMemoryFiles(workingDirectoryBase, botId)
+      : { status: "error", code: "unknown_bot", message: "This bot is not configured on this machine" },
     hostname: opts.hostname,
     platform: opts.platform,
     arch: opts.arch,
@@ -1313,6 +1337,8 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
       stopping = true;
       stopAbort.abort();
       clearInterval(quotaRefreshTimer);
+      botBusy.dispose();
+      contextUsage.dispose();
       const failures: unknown[] = [];
       try {
         const saved = new Map(interruptedTurns.map(record => [record.agentId, record]));

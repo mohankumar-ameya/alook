@@ -1,4 +1,6 @@
 import { MachineRefreshCommandSchema } from "./machine-refresh-contract";
+import type { AgentBusyMessage, AgentContextUsageMessage } from "./bot-live-status";
+import type { BotTurnUsageMessage } from "./bot-turn-usage";
 import { PiiCommandSchema, type PiiCommand, type PiiResultFrame } from "./pii-contract";
 import {
   ImConfigSyncCommandSchema,
@@ -86,6 +88,7 @@ import { parseNameAndTag } from "./lib/discriminator";
 import { DiagnosticCollectCommandSchema } from "./diagnostics-contract";
 import type { DiagnosticCollectCommand } from "./diagnostics-contract";
 import { RuntimeModelDiscoveryCommandSchema } from "./runtime-models-contract";
+import { MemoryListCommandSchema, type HostMemoryListFrame, type MemoryListCommand } from "./memory-files-contract";
 import type { RuntimeModelDiscoveryCommand, RuntimeModelDiscoveryError } from "./runtime-models-contract";
 export { RUNTIME_MODEL_DISCOVERY_CAPABILITY } from "./runtime-models-contract";
 import type {
@@ -868,6 +871,7 @@ export type AgentInterruptRequest = z.infer<typeof AgentInterruptRequestSchema>;
 export type HostCommand =
   | { type: "machine:heartbeat"; nonce: string }
   | RuntimeModelDiscoveryCommand
+  | MemoryListCommand
   | PiiCommand
   | ImCommand
   | AgentInterruptRequest
@@ -1152,6 +1156,8 @@ export interface HostControlChannel {
   /** Announce this host + its agents to the server (on connect AND on reconnect). */
   reportReady(ready: HostReady): Promise<void>;
   reportRuntimeModels?(frame: HostRuntimeModelsFrame): void;
+  /** Reply to `memory:list` with file metadata only. Optional so LocalControlChannel can omit. */
+  reportMemoryList?(frame: HostMemoryListFrame): void;
   reportPiiResult?(frame: PiiResultFrame): void;
   reportImStatus?(frame: ImStatusFrame): void;
   /**
@@ -1208,6 +1214,21 @@ export interface HostControlChannel {
    * client's 8s auto-expire. Optional so LocalControlChannel can omit.
    */
   reportAgentTypingStop?(info: { agentId: AgentId; channelId: string }): void;
+  /**
+   * Emit an `agent_busy` frame (thinking / tool_call / writing / idle).
+   * Optional so LocalControlChannel can omit.
+   */
+  reportAgentBusy?(frame: AgentBusyMessage): void;
+  /**
+   * Emit an `agent_context_usage` frame (current session context fill).
+   * Optional so LocalControlChannel can omit.
+   */
+  reportAgentContextUsage?(frame: AgentContextUsageMessage): void;
+  /**
+   * Emit a `bot_turn_usage` frame once per completed turn. Optional so
+   * LocalControlChannel can omit.
+   */
+  reportBotTurnUsage?(frame: BotTurnUsageMessage): void;
   /**
    * Report a bot audit event upward. Automatic idle-reset completions are
    * retained and replayed by the real WS channel until the server acknowledges
@@ -1610,6 +1631,7 @@ export function formatSeq(seq: Seq): string {
 // a forward-compatible server field into a hard drop on an older daemon.
 export const HostCommandSchema = z.discriminatedUnion("type", [
   RuntimeModelDiscoveryCommandSchema,
+  MemoryListCommandSchema,
   PiiCommandSchema,
   ImQrStartCommandSchema,
   ImConfigSyncCommandSchema,

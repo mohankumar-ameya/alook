@@ -18,7 +18,7 @@ export function createMockCtx() {
   const storage = {
     get: vi.fn(async (key: string) => store.get(key)),
     put: vi.fn(async (key: string, value: unknown) => { store.set(key, value) }),
-    delete: vi.fn(async (key: string) => { store.delete(key) }),
+    delete: vi.fn(async (key: string | string[]) => { for (const k of [key].flat()) store.delete(k) }),
     list: vi.fn(async (opts?: { prefix?: string }) => {
       const prefix = opts?.prefix ?? ""
       const out = new Map<string, unknown>()

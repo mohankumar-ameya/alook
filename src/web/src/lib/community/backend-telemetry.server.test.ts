@@ -5,6 +5,7 @@ vi.mock("@ameyateams/shared", async (original) => {
   return { ...actual, queries: { ...actual.queries,
     communityMachine: { ...actual.queries.communityMachine, listMachinesForUser: mocks.machines, listMachineBackendQuotasForUser: mocks.quotas },
     communityBot: { ...actual.queries.communityBot, listBotsForOwner: mocks.bots, getBotDailyTokenUsageForOwner: vi.fn(async () => new Map()) },
+    communityBotUsage: { ...actual.queries.communityBotUsage, latestTurnModels: vi.fn(async () => new Map()) },
     productPlan: { ...actual.queries.productPlan, resolveMachinesMaxForUser: vi.fn(async () => ({ plan: "free", value: 10 })), getBotCapacitySummary: vi.fn(async () => ({ plan: "free", limit: 10, ownedCount: 4, activeCount: 4 })) },
   } }
 })

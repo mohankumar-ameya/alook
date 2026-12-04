@@ -1,6 +1,7 @@
 import { handleMachinePii } from "./routes/community-machine-pii"
 import { handleMachineIm } from "./routes/community-machine-im"
 import { handleMachineModels } from "./routes/community-machine-models"
+import { handleMachineMemory } from "./routes/community-machine-memory"
 import { handleAuditBroadcast } from "./routes/audit-broadcast"
 import {
   handleCommunityDeliveriesBroadcast,
@@ -76,6 +77,8 @@ export default {
     response = await handleMachineIm(context)
     if (response) return response
     response = await handleMachineModels(context)
+    if (response) return response
+    response = await handleMachineMemory(context)
     if (response) return response
     response = await handleMachinePush(context)
     if (response) return response

@@ -1,5 +1,6 @@
 "use client"
 
+import { ChannelUsageToday } from "../messages/bot-turn-footnote"
 import { useAtom, useCreateAtom } from "@tanstack/react-store";
 import { useEffect, type ComponentProps, type ReactNode } from "react"
 import { useBreakpoint } from "@/hooks/use-mobile"
@@ -133,6 +134,7 @@ export function TextChannelSurface({
               mobileBack={onNavigateParent}
               showLeave={canShowLeaveChannel}
               onLeave={onLeaveChannel ? async () => { await onLeaveChannel(); onNavigateParent?.() } : undefined}
+              endActions={<ChannelUsageToday channelId={channelId} className="hidden lg:inline" />}
             />
           )}
           messageListProps={{

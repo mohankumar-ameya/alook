@@ -31,7 +31,7 @@ export type MachineBackendQuota = {
   snapshot: MachineQuotaSnapshot
 }
 
-export type MachineSummary = CommunityMachineIdentityCache & Partial<Pick<CommunityMachineSummary, "status" | "lastSeenAt" | "availableRuntimes" | "lastRuntimeError">> & {
+export type MachineSummary = CommunityMachineIdentityCache & Partial<Pick<CommunityMachineSummary, "status" | "lastSeenAt" | "availableRuntimes" | "lastRuntimeError" | "totalUptimeSeconds">> & {
   quota?: MachineBackendQuota[]
 }
 

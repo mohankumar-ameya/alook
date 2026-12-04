@@ -95,6 +95,28 @@ export function mapCodexQuotaSnapshots(snapshots: any[], sourceEpoch: string): A
   };
 }
 
+/** Context size seen by one Codex response: input (which already includes cache) plus output. */
+export function codexCallContextEvent(params: any): AdapterEvent | null {
+  const usage = params?.usage;
+  const input = usage?.inputTokens ?? usage?.input_tokens;
+  if (typeof input !== "number" || !Number.isFinite(input) || input < 0) return null;
+  const count = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : 0);
+  const output = count(usage?.outputTokens ?? usage?.output_tokens);
+  const cacheRead = count(usage?.cachedInputTokens ?? usage?.cached_input_tokens);
+  const cacheWrite = count(usage?.cacheWriteInputTokens ?? usage?.cache_write_input_tokens);
+  const model = params?.model ?? params?.response?.model;
+  const callId = params?.responseId ?? params?.response_id;
+  return {
+    kind: "telemetry",
+    name: "context_usage",
+    source: "codex_raw_response_completed",
+    tokens: Math.round(input) + output,
+    ...(typeof model === "string" && model ? { model } : {}),
+    ...(typeof callId === "string" && callId ? { callId } : {}),
+    call: { input: Math.max(0, Math.round(input) - cacheRead - cacheWrite), output, cacheRead, cacheWrite },
+  };
+}
+
 export function mapCodexSettledUsage(
   params: any,
   projector: SettledUsageProjector,

@@ -77,6 +77,15 @@ export function useBotListController(): BotListController {
     setWebhooksGeneration((generation) => generation + 1)
     setWebhooksOpen(true)
   }
+  const [detailsBotId, setDetailsBotId] = useAtom(useCreateAtom<string | null>(null))
+  const [detailsOpen, setDetailsOpen] = useAtom(useCreateAtom(false))
+  const [detailsGeneration, setDetailsGeneration] = useAtom(useCreateAtom(0))
+  const detailsBot = bots.find((bot) => bot.id === detailsBotId) ?? null
+  const openDetails = (bot: BotSummary) => {
+    setDetailsBotId(bot.id)
+    setDetailsGeneration((generation) => generation + 1)
+    setDetailsOpen(true)
+  }
   const [activityBotId, setActivityBotId] = useAtom(useCreateAtom<string | null>(null))
   const activityBot = bots.find((bot) => bot.id === activityBotId) ?? null
   const setActivityBot = useCallback((bot: BotSummary | null) => setActivityBotId(bot?.id ?? null), [setActivityBotId])
@@ -391,6 +400,11 @@ export function useBotListController(): BotListController {
     setWebhooksOpen,
     webhooksGeneration,
     openWebhooks,
+    detailsBot,
+    detailsOpen,
+    setDetailsOpen,
+    detailsGeneration,
+    openDetails,
     activityBot,
     activityOpen,
     activityGeneration,

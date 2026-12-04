@@ -196,6 +196,8 @@ export interface MachineRow {
   /** Source of truth for machine presence — written by WsDurableObject. */
   status: "online" | "offline";
   lastSeenAt: string | null;
+  firstConnectedAt: string | null;
+  totalUptimeSeconds: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -646,6 +648,8 @@ export function toSummary(row: MachineRow): CommunityMachineSummary {
     nickname: row.nickname ?? null,
     description: row.description ?? null,
     workingDirectory: row.workingDirectory ?? null,
+    firstConnectedAt: row.firstConnectedAt ?? null,
+    totalUptimeSeconds: row.totalUptimeSeconds ?? 0,
     platform: row.platform,
     arch: row.arch,
     osRelease: row.osRelease,

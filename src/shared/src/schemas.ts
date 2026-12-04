@@ -156,6 +156,8 @@ export const CommunityMachineSummarySchema = z.strictObject({
   nickname: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
   workingDirectory: z.string().nullable().optional(),
+  firstConnectedAt: z.string().nullable().optional(),
+  totalUptimeSeconds: z.number().int().nonnegative().optional(),
   platform: z.string(),
   arch: z.string(),
   osRelease: z.string(),

@@ -17,6 +17,7 @@ import type {
   RecentContextDiscoveryRequest,
   SessionActivityObservation,
 } from "../contract.js";
+import type { CallTokenUsage } from "../contract.js";
 import type { ProviderQuotaObservation, TokenUsageDelta, TokenUsageIdentity } from "../contract.js";
 
 export type BackendConfig = ClaudeConfig | CodexConfig | CursorConfig | GrokConfig | OpenCodeConfig | PiConfig | QoderConfig | CopilotConfig | CursorSdkConfig | PiDurableConfig;
@@ -88,6 +89,7 @@ type AdapterEventPayload =
   | { kind: "error"; code?: string; message: string; scope?: "input" | "operation" | "turn" | "session" | "diagnostic"; inputs?: readonly InputReference[] }
   | { kind: "telemetry"; name: "token_usage"; source: string; usage: TokenUsageDelta; identity?: TokenUsageIdentity }
   | { kind: "telemetry"; name: "token_usage_status"; source: string; status: "available" | "unavailable" }
+  | { kind: "telemetry"; name: "context_usage"; source: string; tokens: number; model?: string; callId?: string; call?: CallTokenUsage }
   | { kind: "telemetry"; name: "rate_limits"; source: string; quota: ProviderQuotaObservation };
 
 export interface LaneStartInput {

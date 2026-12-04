@@ -365,6 +365,14 @@ export type TokenUsageIdentity = { readonly source: string; readonly index: numb
 
 export type TokenMetricDelta = number | null;
 
+/** Usage of one model call; `input` excludes cached prompt tokens. */
+export interface CallTokenUsage {
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+}
+
 export interface TokenUsageDelta {
   readonly input: TokenMetricDelta;
   readonly output: TokenMetricDelta;
@@ -516,6 +524,17 @@ export type CoreAgentEventPayload =
       readonly turnId?: string;
       readonly source: string;
       readonly status: "available" | "unavailable";
+    }
+  | {
+      readonly type: "context_usage";
+      readonly turnId?: string;
+      readonly source: string;
+      /** Tokens the provider saw for the latest model call (prompt incl. cache + output). */
+      readonly tokens: number;
+      readonly model?: string;
+      /** Provider id of the call; repeated snapshots of one call share it. */
+      readonly callId?: string;
+      readonly call?: CallTokenUsage;
     }
   | {
       readonly type: "rate_limits";

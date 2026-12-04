@@ -600,11 +600,44 @@ export const communityBotDailyTokenUsage = sqliteTable(
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
     cacheTokens: integer("cache_tokens"),
+    // Added by migration 0133: latest model and cache split rolled up from
+    // per-turn records.
+    modelName: text("model_name"),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheCreationTokens: integer("cache_creation_tokens").notNull().default(0),
     updatedAt: text("updated_at").notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.botId, t.day] }),
     index("idx_community_bot_daily_token_usage_day").on(t.day),
+  ]
+);
+
+export const communityBotTurnUsage = sqliteTable(
+  "community_bot_turn_usage",
+  {
+    id: text("id").primaryKey(),
+    botId: text("bot_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    machineId: text("machine_id").notNull(),
+    sessionId: text("session_id"),
+    turnId: text("turn_id").notNull(),
+    modelName: text("model_name"),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    outputTokens: integer("output_tokens").notNull().default(0),
+    cacheReadTokens: integer("cache_read_tokens").notNull().default(0),
+    cacheCreationTokens: integer("cache_creation_tokens").notNull().default(0),
+    lastMessageId: text("last_message_id"),
+    channelId: text("channel_id"),
+    turnStartedAt: text("turn_started_at").notNull(),
+    turnFinishedAt: text("turn_finished_at").notNull(),
+  },
+  (t) => [
+    uniqueIndex("idx_community_bot_turn_usage_bot_turn").on(t.botId, t.turnId),
+    index("idx_community_bot_turn_usage_bot_started").on(t.botId, t.turnStartedAt),
+    index("idx_community_bot_turn_usage_machine_started").on(t.machineId, t.turnStartedAt),
+    index("idx_community_bot_turn_usage_channel_finished").on(t.channelId, t.turnFinishedAt),
   ]
 );
 

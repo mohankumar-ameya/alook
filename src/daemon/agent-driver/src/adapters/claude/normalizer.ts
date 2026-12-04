@@ -148,6 +148,24 @@ export class ClaudeEventNormalizer {
   private handleAssistant(event: any, out: AdapterEvent[]): void {
     const model = messageModelObservation(event.message);
     if (model) out.push(model);
+    const contextTokens = claudeCallContextTokens(event.message?.usage);
+    if (contextTokens !== null) {
+      const usage = event.message.usage;
+      out.push({
+        kind: "telemetry",
+        name: "context_usage",
+        source: "claude_assistant_usage",
+        tokens: contextTokens,
+        ...(typeof event.message?.model === "string" ? { model: event.message.model } : {}),
+        ...(typeof event.message?.id === "string" ? { callId: event.message.id } : {}),
+        call: {
+          input: nonNegative(usage.input_tokens),
+          output: nonNegative(usage.output_tokens),
+          cacheRead: nonNegative(usage.cache_read_input_tokens),
+          cacheWrite: nonNegative(usage.cache_creation_input_tokens),
+        },
+      });
+    }
     const content = event?.message?.content;
     if (!Array.isArray(content)) return;
     const completedText: string[] = [];
@@ -374,4 +392,17 @@ export class ClaudeEventNormalizer {
     this.claudeUsageMode = "invalid";
     return null;
   }
+}
+
+const nonNegative = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
+
+/** Context size seen by one Claude API call: prompt (fresh + cached) plus the reply. */
+export function claudeCallContextTokens(usage: any): number | null {
+  if (typeof usage?.input_tokens !== "number") return null;
+  return Math.round(
+    nonNegative(usage.input_tokens)
+    + nonNegative(usage.cache_read_input_tokens)
+    + nonNegative(usage.cache_creation_input_tokens)
+    + nonNegative(usage.output_tokens),
+  );
 }

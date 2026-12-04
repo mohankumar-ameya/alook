@@ -272,3 +272,72 @@ export function BotTokenUsageHeatmap({
     />
   )
 }
+
+const MODEL_SEGMENT_CLASSES = [
+  "bg-status-online",
+  "bg-primary/60",
+  "bg-warning",
+  "bg-caution",
+  "bg-muted-foreground/50",
+] as const
+
+/** Per-model share of tokens: one stacked bar plus a legend row per model. */
+export function UsageModelBreakdown({ rows }: { rows: Array<{ label: string; title?: string; tokens: number }> }) {
+  const total = rows.reduce((sum, row) => sum + row.tokens, 0)
+  if (total === 0) return null
+  return (
+    <div data-usage-model-breakdown className="flex flex-col gap-2">
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-surface-muted" aria-hidden>
+        {rows.map((row, index) => (
+          <span
+            key={`${row.label}:${index}`}
+            className={MODEL_SEGMENT_CLASSES[index % MODEL_SEGMENT_CLASSES.length]}
+            style={{ width: `${(row.tokens / total) * 100}%` }}
+          />
+        ))}
+      </div>
+      <ul className="flex flex-col gap-1 text-xs">
+        {rows.map((row, index) => (
+          <li key={`${row.label}:${index}`} className="flex items-center gap-2">
+            <span aria-hidden className={`size-2 shrink-0 rounded-full ${MODEL_SEGMENT_CLASSES[index % MODEL_SEGMENT_CLASSES.length]}`} />
+            <span className="min-w-0 flex-1 truncate" title={row.title}>{row.label}</span>
+            <span className="font-mono tabular-nums">{TOKEN_FMT.format(row.tokens)}</span>
+            <span className="w-10 text-right text-muted-foreground tabular-nums">{Math.round((row.tokens / total) * 100)}%</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function timelineLabel(period: string, group: "day" | "hour") {
+  if (group === "hour") return period.slice(11, 16)
+  const parsed = parseUtcDay(period)
+  return Number.isNaN(parsed.getTime()) ? period : DAY_FMT.format(parsed)
+}
+
+/** Token totals per day or hour as a row of bars scaled to the busiest bucket. */
+export function UsageTimelineBars({ points, group }: { points: Array<{ period: string; tokens: number }>; group: "day" | "hour" }) {
+  const max = points.reduce((highest, point) => Math.max(highest, point.tokens), 0)
+  if (max === 0) return null
+  return (
+    <div data-usage-timeline className="flex h-20 items-end gap-1" role="list" aria-label="Tokens over time">
+      {points.map((point) => (
+        <Tooltip key={point.period}>
+          <TooltipTrigger
+            render={(
+              <span
+                role="listitem"
+                aria-label={`${timelineLabel(point.period, group)}: ${TOKEN_FMT.format(point.tokens)} tokens`}
+                className="flex h-full min-w-1 flex-1 items-end"
+              />
+            )}
+          >
+            <span className="block w-full rounded-sm bg-status-online/70" style={{ height: `${Math.max(4, (point.tokens / max) * 100)}%` }} />
+          </TooltipTrigger>
+          <TooltipContent>{timelineLabel(point.period, group)} · {TOKEN_FMT.format(point.tokens)} tokens</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  )
+}

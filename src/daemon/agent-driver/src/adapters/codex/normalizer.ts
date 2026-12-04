@@ -1,6 +1,6 @@
 import { modelObservation } from "../../internal/model-observation.js";
 import type { AdapterEvent } from "../../internal/adapter.js";
-import { mapCodexQuotaSnapshots, mapCodexSettledUsage } from "./telemetry.js";
+import { mapCodexQuotaSnapshots, codexCallContextEvent, mapCodexSettledUsage } from "./telemetry.js";
 import { SettledUsageProjector } from "../../internal/token-usage.js";
 import { tryParseJsonLine } from "../../internal/utils.js";
 import { randomBytes } from "node:crypto";
@@ -397,7 +397,8 @@ export class CodexEventNormalizer {
     recordIds.add(providerRecordId);
     recordsByTurn.set(notificationTurnId, recordIds);
     this.usageRecordsBySessionAndTurn.set(backendSessionId, recordsByTurn);
-    return [...observed, usage];
+    const context = backendSessionId === this.threadId ? codexCallContextEvent(params) : null;
+    return context ? [...observed, context, usage] : [...observed, usage];
   }
 
   private releaseUsageForTurn(backendSessionId: string, turnId: string): void {

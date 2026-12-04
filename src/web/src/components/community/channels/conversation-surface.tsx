@@ -1,5 +1,6 @@
 "use client"
 
+import { MessageUsageChannelProvider } from "../messages/bot-turn-footnote"
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react"
 import { MessageList } from "@/components/community/messages/message-list"
 import {
@@ -72,7 +73,9 @@ export function ConversationSurface({
                     data-alook-kb-gpu-layer={overlayGpuKeyboard ? "true" : undefined}
                     className={`flex min-h-0 min-w-0 flex-1 flex-col${overlayGpuKeyboard ? " alook-kb-gpu-layer" : ""}`}
                   >
-                    <MessageList key={channelId} channelId={channelId} {...messageListProps} />
+                    <MessageUsageChannelProvider value={channelId}>
+                      <MessageList key={channelId} channelId={channelId} {...messageListProps} />
+                    </MessageUsageChannelProvider>
                   </div>
                 )
               : null}

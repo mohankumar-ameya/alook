@@ -1,4 +1,5 @@
 import { publishMachinePresence } from "./machine-presence"
+import { MEMORY_LIST_CAPABILITY } from "@ameyateams/shared"
 import { IM_CONNECTOR_CAPABILITY, PII_CAPABILITY } from "@ameyateams/shared"
 import {
   CONTROL_HEARTBEAT_CAPABILITY,
@@ -99,6 +100,7 @@ export async function handleReadyFrame(
       pii: ready.capabilities.includes(PII_CAPABILITY),
       imConnector: ready.capabilities.includes(IM_CONNECTOR_CAPABILITY),
       modelDiscovery: ready.capabilities.includes(RUNTIME_MODEL_DISCOVERY_CAPABILITY),
+      memoryList: ready.capabilities.includes(MEMORY_LIST_CAPABILITY),
       machineStop: ready.capabilities.includes(MACHINE_STOP_CAPABILITY),
       machineRefresh: ready.capabilities.includes(MACHINE_REFRESH_CAPABILITY),
       ...(controlHeartbeat ? { lastHeartbeatAckAt: Date.now() } : {}),

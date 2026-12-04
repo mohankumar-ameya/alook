@@ -1,7 +1,7 @@
 import { MEMORY_COMMIT_LOG_PREPARATION, MEMORY_REVIEW_STEPS } from "./memoryReviewPrompt.js";
 
 import type { HostCommand, HostControlChannel, HostReady, HostReadyRuntime, UnreadNotice, AgentSessionReport, SessionErrorFrame, AgentId, HostAgentActivity } from "../server/contract.js";
-import { IM_CONNECTOR_CAPABILITY, MACHINE_REFRESH_CAPABILITY, PII_CAPABILITY, type ProviderQuotaSnapshot } from "@ameyateams/shared";
+import { IM_CONNECTOR_CAPABILITY, MACHINE_REFRESH_CAPABILITY, MEMORY_LIST_CAPABILITY, PII_CAPABILITY, type MemoryListResult, type ProviderQuotaSnapshot } from "@ameyateams/shared";
 import { CONTROL_HEARTBEAT_CAPABILITY, MACHINE_STOP_CAPABILITY, RUNTIME_MODEL_DISCOVERY_CAPABILITY } from "../server/contract.js";
 import { getDriver, type AgentBackend } from "../drivers/index.js";
 import type { AgentProcessManager } from "./managerRuntime.js";
@@ -66,6 +66,8 @@ export interface AgentRouterOpts {
   runtimeReport: HostReadyRuntime[];
   discoverModels?: (runtimeId: string) => ReturnType<AgentBackend["discoverModels"]>;
   supportsMachineStop?: boolean;
+  /** Owner memory listing: file metadata only, never contents. */
+  listMemoryFiles?: (botId: string) => Promise<MemoryListResult>;
   supportsMachineRefresh?: boolean;
   hostname?: string;
   platform?: string;
@@ -181,6 +183,7 @@ export class AgentRouter {
         CONTROL_HEARTBEAT_CAPABILITY,
         ...(this.opts.supportsMachineStop ? [MACHINE_STOP_CAPABILITY] : []),
         ...(this.opts.channel.reportRuntimeModels ? [RUNTIME_MODEL_DISCOVERY_CAPABILITY] : []),
+        ...(this.opts.listMemoryFiles && this.opts.channel.reportMemoryList ? [MEMORY_LIST_CAPABILITY] : []),
       ],
       runningAgents: [...this.running],
       hostname: this.opts.hostname,
@@ -399,6 +402,18 @@ export class AgentRouter {
 
   private async onCommand(cmd: HostCommand): Promise<void> {
     switch (cmd.type) {
+      case "memory:list": {
+        const reply = this.opts.channel.reportMemoryList;
+        const list = this.opts.listMemoryFiles;
+        if (!reply || !list) return;
+        const identity = { type: "memory_list" as const, requestId: cmd.requestId, botId: cmd.botId };
+        try {
+          reply.call(this.opts.channel, { ...identity, result: await list(cmd.botId) });
+        } catch {
+          reply.call(this.opts.channel, { ...identity, result: { status: "error", code: "memory_list_failed", message: "Could not list memory files" } });
+        }
+        return;
+      }
       case "runtime:discover_models": {
         const reply = this.opts.channel.reportRuntimeModels;
         if (!reply) return;

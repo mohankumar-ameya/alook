@@ -191,6 +191,7 @@ export function renderBotListView(
       {overlays.memberships}
       {overlays.webhooks}
       {overlays.activity}
+      {overlays.details}
       {overlays.bug}
       {overlays.deleteDialog}
       {overlays.resetDialog}

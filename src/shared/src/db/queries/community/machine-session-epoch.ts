@@ -1,4 +1,5 @@
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { COMMUNITY_MACHINE_UPTIME_GAP_MS } from "../../../constants";
 import {
   communityAgentRunnerKey,
   communityMachine,
@@ -97,7 +98,12 @@ async function transitionLiveLease(
   if (existing.length === 0) return { type: "stale_epoch" };
 
   const prior = existing[0]!;
-  const nowIso = new Date().toISOString();
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const uptimeSeconds = uptimeSecondsSince(prior, now);
+  const uptime = uptimeSeconds > 0
+    ? { totalUptimeSeconds: sql<number>`${communityMachine.totalUptimeSeconds} + ${uptimeSeconds}` }
+    : {};
   const values = command.type === "ready"
     ? {
         hostname: command.metadata.hostname ?? prior.hostname,
@@ -116,10 +122,12 @@ async function transitionLiveLease(
         status: "online" as const,
         lastSeenAt: nowIso,
         updatedAt: nowIso,
+        firstConnectedAt: prior.firstConnectedAt ?? nowIso,
+        ...uptime,
       }
     : command.type === "renew"
-      ? { status: "online" as const, lastSeenAt: nowIso, updatedAt: nowIso }
-      : { status: "offline" as const, lastSeenAt: nowIso, updatedAt: nowIso };
+      ? { status: "online" as const, lastSeenAt: nowIso, updatedAt: nowIso, ...uptime }
+      : { status: "offline" as const, lastSeenAt: nowIso, updatedAt: nowIso, ...uptime };
   const statusGuard = command.type === "close" || command.type === "expire"
     ? eq(communityMachine.status, "online")
     : undefined;
@@ -327,6 +335,7 @@ async function rotateMachineSessionEpoch(
       timeZone: command.metadata.timeZone ?? prior.timeZone,
       workingDirectory: command.metadata.workingDirectory ?? prior.workingDirectory,
       nickname: prior.nickname ?? command.metadata.nickname ?? null,
+      firstConnectedAt: prior.firstConnectedAt ?? nowIso,
       metadata: command.metadata.metadata !== undefined ? command.metadata.metadata : prior.metadata,
       availableRuntimes: command.metadata.availableRuntimes !== undefined
         ? command.metadata.availableRuntimes
@@ -427,6 +436,7 @@ async function insertOfflineMachine(
       availableRuntimes: metadata.availableRuntimes ?? [],
       status: "offline",
       lastSeenAt: null,
+      firstConnectedAt: nowIso,
       createdAt: nowIso,
       updatedAt: nowIso,
     })
@@ -458,4 +468,19 @@ function isMachineLimitConstraint(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
   return error.message.includes("MACHINE_LIMIT_REACHED")
     || (error.cause !== error && isMachineLimitConstraint(error.cause));
+}
+
+/**
+ * Online seconds since the previous lease write: only while the machine was
+ * online and the gap is under `COMMUNITY_MACHINE_UPTIME_GAP_MS`; a longer gap
+ * starts a new session and adds nothing.
+ */
+export function uptimeSecondsSince(
+  prior: { status: string; lastSeenAt: string | null },
+  now: Date,
+): number {
+  if (prior.status !== "online" || !prior.lastSeenAt) return 0;
+  const gapMs = now.getTime() - Date.parse(prior.lastSeenAt);
+  if (!Number.isFinite(gapMs) || gapMs <= 0 || gapMs >= COMMUNITY_MACHINE_UPTIME_GAP_MS) return 0;
+  return Math.round(gapMs / 1000);
 }

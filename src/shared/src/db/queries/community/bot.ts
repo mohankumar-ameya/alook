@@ -18,6 +18,7 @@
  * return null / 404 at the route. The victim's state must be untouched.
  */
 
+import type { BotContextUsage } from "../../../bot-live-status";
 import { type SQL, aliasedTable, and, desc, eq, exists, gt, gte, inArray, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 import { user } from "../../schema";
 import { jsonTextSet } from "../_json-set";
@@ -101,6 +102,7 @@ export async function listBotsForOwner(
   presence: "online" | "offline";
   tokenUsageTimeZone: string | null;
   modelObservation?: StoredModelObservation;
+  contextUsage: BotContextUsage | null;
 }>> {
   const rows = await db
     .select({
@@ -123,6 +125,7 @@ export async function listBotsForOwner(
       machineStatus: communityMachine.status,
       tokenUsageTimeZone: communityMachine.timeZone,
       modelObservation: communityBotBinding.modelObservation,
+      contextUsage: communityBotBinding.contextUsage,
     })
     .from(user)
     .innerJoin(communityBotBinding, eq(communityBotBinding.userId, user.id))
@@ -145,6 +148,7 @@ export async function listBotsForOwner(
     createdAt: r.createdAt,
     updatedAt: r.updatedAt,
     lastRefreshContextAt: r.lastRefreshContextAt ?? null,
+    contextUsage: r.contextUsage ?? null,
     machineId: r.machineId,
     runtime: r.runtime,
     modelName: r.modelName ?? null,
@@ -1273,4 +1277,20 @@ export function normalizeMachineRuntimes(raw: unknown[]): CommunityMachineRuntim
     }
   }
   return normalized;
+}
+
+/**
+ * Mirror the latest context-window snapshot onto the bot binding. Scoped by
+ * the reporting machine so a stale machine cannot overwrite a rebound bot.
+ */
+export async function setBotContextUsage(
+  db: Database,
+  botId: string,
+  machineId: string,
+  usage: BotContextUsage,
+): Promise<void> {
+  await db
+    .update(communityBotBinding)
+    .set({ contextUsage: usage })
+    .where(and(eq(communityBotBinding.userId, botId), eq(communityBotBinding.machineId, machineId)));
 }

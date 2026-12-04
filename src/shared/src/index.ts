@@ -15,6 +15,7 @@ export {
 export {
   COMMUNITY_MACHINE_OFFLINE_THRESHOLD_MS,
   COMMUNITY_MACHINE_STALE_AFTER_MS,
+  COMMUNITY_MACHINE_UPTIME_GAP_MS,
   COMMUNITY_MACHINE_HEARTBEAT_MS,
   COMMUNITY_MACHINE_PAIR_TOKEN_TTL_MS,
   DEV_PASSWORD,
@@ -103,6 +104,10 @@ export {
 } from "./constants/community";
 export type { NotifLevel, NotificationLevelValue, ParticipantSource, MentionKind } from "./constants/community";
 export * from "./provider-telemetry";
+export * from "./bot-live-status";
+export * from "./model-context-limits";
+export * from "./bot-turn-usage";
+export * from "./memory-files-contract";
 export * from "./product-entitlements";
 export * from "./billing";
 export type { CheckoutAttempt } from "./db/billing-schema";
@@ -440,6 +445,9 @@ export type {
   CommunityMachineUpdated,
   CommunityMachineRemoved,
   CommunityBotAuditEvent,
+  CommunityBotBusy,
+  CommunityBotContextUsage,
+  CommunityBotTurnUsage,
   CommunityBotImStatus,
   CommunityScheduleChanged,
   CommunityWsEvent,

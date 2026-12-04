@@ -1,4 +1,6 @@
 import { waitForModelDiscovery } from "./model-discovery-wait"
+import { MemoryListCommandSchema } from "@ameyateams/shared"
+import { waitForMemoryList } from "./memory-list-wait"
 import { getCachedImQrStatus, waitForImQrStart } from "./machine-im"
 import { readBoundedJsonRequest } from "../community-browser-event-ingress"
 import { ImCommandSchema, MachineRefreshCommandSchema, createDb, PII_REQUEST_MAX_BYTES, PiiCommandSchema, DiagnosticCollectCommandSchema, RuntimeModelDiscoveryCommandSchema, RUNTIME_MODEL_CATALOG_FINGERPRINT_HEADER, queries } from "@ameyateams/shared"
@@ -47,6 +49,17 @@ export async function handleMachineControlFetch(
       catch { return Response.json({ error: "model discovery unavailable" }, { status: 503 }) }
     }
     return new Response(JSON.stringify(dispatch()), { headers: { "Content-Type": "application/json" } })
+  }
+
+  if (url.pathname === "/memory-list" && request.method === "POST") {
+    const input = await readBoundedJsonRequest(request, 1024)
+    const command = MemoryListCommandSchema.safeParse(input.ok ? input.value : null)
+    if (!command.success) return Response.json({ error: "invalid request" }, { status: 400 })
+    try {
+      return Response.json(await waitForMemoryList(context, command.data, () => forwardToCommunityMachine(context, JSON.stringify(command.data), "memoryList")))
+    } catch {
+      return Response.json({ error: "memory listing unavailable" }, { status: 503 })
+    }
   }
 
   if (url.pathname === "/pii" && request.method === "POST") {
@@ -313,7 +326,7 @@ async function forceCloseCommunityMachine(
   return closed
 }
 
-function forwardToCommunityMachine(context: WsDurableContext, message: string, capability?: "modelDiscovery" | "machineStop" | "machineRefresh" | "pii" | "imConnector"): { sent: number; unsupported: number } {
+function forwardToCommunityMachine(context: WsDurableContext, message: string, capability?: "modelDiscovery" | "machineStop" | "machineRefresh" | "pii" | "imConnector" | "memoryList"): { sent: number; unsupported: number } {
   let sent = 0
   let unsupported = 0
   for (const ws of context.ctx.getWebSockets()) {

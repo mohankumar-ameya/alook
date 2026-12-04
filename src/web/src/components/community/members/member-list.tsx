@@ -31,6 +31,9 @@ import {
   type CommunityRole as Role,
 } from "@ameyateams/shared"
 import { MemberIdentityRow } from "./member-identity-row"
+import { useCanonicalCommunityIdentity } from "@/lib/community-db/projections"
+import { BotBusyLabel, useBotBusyDisplay } from "@/components/community/bots/bot-busy-status"
+import { LiveBotContextBar } from "@/components/community/bots/bot-context-bar"
 import { VirtualRows } from "../messages/virtual-cursor-list"
 
 type ManageConfirm = { kind: "leave" | "remove"; memberId: string }
@@ -357,6 +360,8 @@ function MemberRow({
   onRequestManage: (kind: "leave" | "remove", mem: Member) => void
   manageContext?: MemberManageContext
 }) {
+  const isBot = useCanonicalCommunityIdentity(mem.userId)?.kind === "bot"
+  const busy = useBotBusyDisplay(isBot ? mem.userId : null)
   const button = (
     <button
       data-testid={tid.memberRow(mem.userId)}
@@ -370,7 +375,11 @@ function MemberRow({
         avatarSeed={mem.userId}
         presence={mem.status}
         dim={isPresenceOffline(mem.status)}
-        secondary={hasStatus(mem.statusEmoji, mem.statusText) ? `${mem.statusEmoji} ${mem.statusText}` : undefined}
+        bot={isBot}
+        trailing={isBot ? <LiveBotContextBar botId={mem.userId} variant="mini" className="shrink-0" /> : undefined}
+        secondary={busy.kind !== "idle"
+          ? <BotBusyLabel display={busy} />
+          : hasStatus(mem.statusEmoji, mem.statusText) ? `${mem.statusEmoji} ${mem.statusText}` : undefined}
       />
     </button>
   )
