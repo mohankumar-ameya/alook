@@ -300,6 +300,25 @@ export const communityWsEventFixtures = {
       at: "2026-01-01T00:00:00.000Z",
     },
   },
+  "community:bot.turn_usage": {
+    type: "community:bot.turn_usage",
+    botId: "bot-1",
+    turn: {
+      id: "btu_1",
+      botId: "bot-1",
+      model: "claude-opus-4-7",
+      inputTokens: 120,
+      outputTokens: 900,
+      cacheReadTokens: 1_200,
+      cacheCreationTokens: 80,
+      totalTokens: 2_300,
+      lastMessageId: "message-1",
+      channelId: "channel-1",
+      sessionId: "session-1",
+      turnStartedAt: "2026-01-01T00:00:00.000Z",
+      turnFinishedAt: "2026-01-01T00:00:05.000Z",
+    },
+  },
   "community:schedule.changed": {
     type: "community:schedule.changed",
     eventId: "sch_1",
@@ -360,6 +379,7 @@ export const requiredFixturePaths = {
   "community:bot.audit_event": ["payload"],
   "community:bot.busy": ["state"],
   "community:bot.context_usage": ["usage"],
+  "community:bot.turn_usage": ["turn"],
   "community:schedule.changed": ["eventId"],
 } satisfies Record<CommunityWsEvent["type"], readonly [] | readonly [string, ...string[]]>
 

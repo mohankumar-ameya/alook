@@ -105,6 +105,7 @@ export type { NotifLevel, NotificationLevelValue, ParticipantSource, MentionKind
 export * from "./provider-telemetry";
 export * from "./bot-live-status";
 export * from "./model-context-limits";
+export * from "./bot-turn-usage";
 export * from "./product-entitlements";
 export * from "./billing";
 export type { CheckoutAttempt } from "./db/billing-schema";
@@ -444,6 +445,7 @@ export type {
   CommunityBotAuditEvent,
   CommunityBotBusy,
   CommunityBotContextUsage,
+  CommunityBotTurnUsage,
   CommunityBotImStatus,
   CommunityScheduleChanged,
   CommunityWsEvent,

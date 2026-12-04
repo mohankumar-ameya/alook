@@ -1,6 +1,7 @@
 import { PiiResultSchema } from "./pii-contract"
 import { BotDaemonImProviderSchema, BotImStatusFrameStatusSchema } from "./im-contract"
 import { BotBusyStateSchema, BotContextUsageSchema } from "./bot-live-status"
+import { BotTurnUsageSummarySchema } from "./bot-turn-usage"
 import { z } from "zod"
 import { COMMUNITY_CONTRACT_VERSION } from "./community-contract"
 import { CommunityMachineSummarySchema, RuntimeModelDiscoveryResultSchema } from "./schemas"
@@ -370,6 +371,12 @@ const communityBotContextUsageSchema = z.strictObject({
   usage: BotContextUsageSchema,
 })
 
+const communityBotTurnUsageSchema = z.strictObject({
+  type: z.literal("community:bot.turn_usage"),
+  botId: string,
+  turn: BotTurnUsageSummarySchema,
+})
+
 const communityRuntimeModelsSchema = z.strictObject({
   type: z.literal("community:runtime.models"),
   machineId: z.string().min(1),
@@ -450,6 +457,7 @@ const commonCommunityEventSchemas = [
   communityBotAuditEventSchema,
   communityBotBusySchema,
   communityBotContextUsageSchema,
+  communityBotTurnUsageSchema,
   communityScheduleChangedSchema,
 ] as const
 
@@ -523,6 +531,7 @@ export type CommunityMachineRemoved = Extract<CommunityWsEvent, { type: "communi
 export type CommunityBotAuditEvent = Extract<CommunityWsEvent, { type: "community:bot.audit_event" }>
 export type CommunityBotBusy = Extract<CommunityWsEvent, { type: "community:bot.busy" }>
 export type CommunityBotContextUsage = Extract<CommunityWsEvent, { type: "community:bot.context_usage" }>
+export type CommunityBotTurnUsage = Extract<CommunityWsEvent, { type: "community:bot.turn_usage" }>
 export type CommunityBotImStatus = Extract<CommunityWsEvent, { type: "community:bot.im_status" }>
 export type CommunityScheduleChanged = Extract<CommunityWsEvent, { type: "community:schedule.changed" }>
 
@@ -600,6 +609,7 @@ export const WS_EVENTS = {
   BOT_AUDIT_EVENT: "community:bot.audit_event",
   BOT_BUSY: "community:bot.busy",
   BOT_CONTEXT_USAGE: "community:bot.context_usage",
+  BOT_TURN_USAGE: "community:bot.turn_usage",
   SCHEDULE_CHANGED: "community:schedule.changed",
 } as const satisfies Record<string, CommunityWsEvent["type"]>
 
