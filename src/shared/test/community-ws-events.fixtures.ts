@@ -278,6 +278,28 @@ export const communityWsEventFixtures = {
     payload: { text: "thinking" },
     createdAt: "2026-01-01T00:00:00.000Z",
   },
+  "community:bot.busy": {
+    type: "community:bot.busy",
+    botId: "bot-1",
+    seq: 1,
+    state: "tool_call",
+    tool: "read",
+    target: "src/schema.ts",
+    at: "2026-01-01T00:00:00.000Z",
+  },
+  "community:bot.context_usage": {
+    type: "community:bot.context_usage",
+    botId: "bot-1",
+    usage: {
+      sessionTokens: 178_234,
+      limit: 200_000,
+      percent: 89,
+      aboutToCompact: true,
+      model: "claude-opus-4-7",
+      compactedAt: null,
+      at: "2026-01-01T00:00:00.000Z",
+    },
+  },
   "community:schedule.changed": {
     type: "community:schedule.changed",
     eventId: "sch_1",
@@ -336,6 +358,8 @@ export const requiredFixturePaths = {
   "community:bot.im_status": ["triggerId"],
   "community:machine.removed": ["machineId"],
   "community:bot.audit_event": ["payload"],
+  "community:bot.busy": ["state"],
+  "community:bot.context_usage": ["usage"],
   "community:schedule.changed": ["eventId"],
 } satisfies Record<CommunityWsEvent["type"], readonly [] | readonly [string, ...string[]]>
 

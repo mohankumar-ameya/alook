@@ -1,5 +1,5 @@
 import { MachineRefreshCommandSchema } from "./machine-refresh-contract";
-import type { AgentBusyMessage } from "./bot-live-status";
+import type { AgentBusyMessage, AgentContextUsageMessage } from "./bot-live-status";
 import { PiiCommandSchema, type PiiCommand, type PiiResultFrame } from "./pii-contract";
 import {
   ImConfigSyncCommandSchema,
@@ -1214,6 +1214,11 @@ export interface HostControlChannel {
    * Optional so LocalControlChannel can omit.
    */
   reportAgentBusy?(frame: AgentBusyMessage): void;
+  /**
+   * Emit an `agent_context_usage` frame (current session context fill).
+   * Optional so LocalControlChannel can omit.
+   */
+  reportAgentContextUsage?(frame: AgentContextUsageMessage): void;
   /**
    * Report a bot audit event upward. Automatic idle-reset completions are
    * retained and replayed by the real WS channel until the server acknowledges

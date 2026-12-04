@@ -47,3 +47,60 @@ export function botBusySnapshotFromFrame(frame: AgentBusyMessage, at: string): B
 export function redactBotBusySnapshot(snapshot: BotBusySnapshot): BotBusySnapshot {
   return { ...snapshot, tool: null, target: null }
 }
+
+export const BOT_CONTEXT_ABOUT_TO_COMPACT_PERCENT = 85
+export const BOT_CONTEXT_STORAGE_PREFIX = "bot-context:"
+export const BOT_CONTEXT_MODEL_MAX = 128
+
+/** Daemon → server. `limit`/`percent` are null when the model has no known context window. */
+export const AgentContextUsageMessageSchema = z.object({
+  type: z.literal("agent_context_usage"),
+  agentId: z.string().min(1),
+  sessionTokens: z.number().int().nonnegative(),
+  limit: z.number().int().positive().nullable(),
+  percent: z.number().int().min(0).max(100).nullable(),
+  aboutToCompact: z.boolean(),
+  model: z.string().min(1).max(BOT_CONTEXT_MODEL_MAX).nullable(),
+  compactedAt: z.string().datetime().nullable(),
+})
+export type AgentContextUsageMessage = z.infer<typeof AgentContextUsageMessageSchema>
+
+export const BotContextUsageSchema = z.object({
+  sessionTokens: z.number().int().nonnegative(),
+  limit: z.number().int().positive().nullable(),
+  percent: z.number().int().min(0).max(100).nullable(),
+  aboutToCompact: z.boolean(),
+  model: z.string().max(BOT_CONTEXT_MODEL_MAX).nullable(),
+  compactedAt: z.string().nullable(),
+  at: z.string(),
+})
+export type BotContextUsage = z.infer<typeof BotContextUsageSchema>
+
+export function contextUsagePercent(sessionTokens: number, limit: number | null): number | null {
+  if (limit === null || limit <= 0) return null
+  return Math.min(100, Math.round((sessionTokens / limit) * 100))
+}
+
+export function botContextUsageFromFrame(frame: AgentContextUsageMessage, at: string): BotContextUsage {
+  const percent = contextUsagePercent(frame.sessionTokens, frame.limit)
+  return {
+    sessionTokens: frame.sessionTokens,
+    limit: frame.limit,
+    percent,
+    aboutToCompact: percent !== null && percent > BOT_CONTEXT_ABOUT_TO_COMPACT_PERCENT,
+    model: frame.model,
+    compactedAt: frame.compactedAt,
+    at,
+  }
+}
+
+/**
+ * Whether a new snapshot is worth persisting and broadcasting: the first one,
+ * a whole-percent move, a compaction, a model change, or 30s of staleness.
+ */
+export function botContextUsageChanged(prior: BotContextUsage | undefined, next: BotContextUsage): boolean {
+  if (!prior) return true
+  if (prior.percent !== next.percent || prior.compactedAt !== next.compactedAt || prior.model !== next.model) return true
+  if (prior.percent === null && prior.sessionTokens !== next.sessionTokens) return true
+  return Date.parse(next.at) - Date.parse(prior.at) >= 30_000
+}
