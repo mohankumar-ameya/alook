@@ -106,6 +106,7 @@ export * from "./provider-telemetry";
 export * from "./bot-live-status";
 export * from "./model-context-limits";
 export * from "./bot-turn-usage";
+export * from "./memory-files-contract";
 export * from "./product-entitlements";
 export * from "./billing";
 export type { CheckoutAttempt } from "./db/billing-schema";

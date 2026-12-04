@@ -88,6 +88,7 @@ import { parseNameAndTag } from "./lib/discriminator";
 import { DiagnosticCollectCommandSchema } from "./diagnostics-contract";
 import type { DiagnosticCollectCommand } from "./diagnostics-contract";
 import { RuntimeModelDiscoveryCommandSchema } from "./runtime-models-contract";
+import { MemoryListCommandSchema, type HostMemoryListFrame, type MemoryListCommand } from "./memory-files-contract";
 import type { RuntimeModelDiscoveryCommand, RuntimeModelDiscoveryError } from "./runtime-models-contract";
 export { RUNTIME_MODEL_DISCOVERY_CAPABILITY } from "./runtime-models-contract";
 import type {
@@ -870,6 +871,7 @@ export type AgentInterruptRequest = z.infer<typeof AgentInterruptRequestSchema>;
 export type HostCommand =
   | { type: "machine:heartbeat"; nonce: string }
   | RuntimeModelDiscoveryCommand
+  | MemoryListCommand
   | PiiCommand
   | ImCommand
   | AgentInterruptRequest
@@ -1154,6 +1156,8 @@ export interface HostControlChannel {
   /** Announce this host + its agents to the server (on connect AND on reconnect). */
   reportReady(ready: HostReady): Promise<void>;
   reportRuntimeModels?(frame: HostRuntimeModelsFrame): void;
+  /** Reply to `memory:list` with file metadata only. Optional so LocalControlChannel can omit. */
+  reportMemoryList?(frame: HostMemoryListFrame): void;
   reportPiiResult?(frame: PiiResultFrame): void;
   reportImStatus?(frame: ImStatusFrame): void;
   /**
@@ -1627,6 +1631,7 @@ export function formatSeq(seq: Seq): string {
 // a forward-compatible server field into a hard drop on an older daemon.
 export const HostCommandSchema = z.discriminatedUnion("type", [
   RuntimeModelDiscoveryCommandSchema,
+  MemoryListCommandSchema,
   PiiCommandSchema,
   ImQrStartCommandSchema,
   ImConfigSyncCommandSchema,
