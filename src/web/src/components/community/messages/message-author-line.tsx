@@ -85,6 +85,11 @@ export function MessageAuthorLine({
           {timestamp}
         </time>
       )}
+      {bot && timestamp != null && (
+        <span data-message-bot-auto className="shrink-0 whitespace-nowrap text-xs text-text-tertiary">
+          · auto
+        </span>
+      )}
     </div>
   )
 }
