@@ -150,12 +150,20 @@ export class ClaudeEventNormalizer {
     if (model) out.push(model);
     const contextTokens = claudeCallContextTokens(event.message?.usage);
     if (contextTokens !== null) {
+      const usage = event.message.usage;
       out.push({
         kind: "telemetry",
         name: "context_usage",
         source: "claude_assistant_usage",
         tokens: contextTokens,
         ...(typeof event.message?.model === "string" ? { model: event.message.model } : {}),
+        ...(typeof event.message?.id === "string" ? { callId: event.message.id } : {}),
+        call: {
+          input: nonNegative(usage.input_tokens),
+          output: nonNegative(usage.output_tokens),
+          cacheRead: nonNegative(usage.cache_read_input_tokens),
+          cacheWrite: nonNegative(usage.cache_creation_input_tokens),
+        },
       });
     }
     const content = event?.message?.content;

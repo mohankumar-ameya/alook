@@ -375,7 +375,7 @@ describe("CodexEventNormalizer — turn id tracking (for turn/steer expectedTurn
       usage: { input: 25, output: 8, cache: 15 },
     })]);
     expect(n.normalizeLine(rootUsage)).toEqual([
-      { kind: "telemetry", name: "context_usage", source: "codex_raw_response_completed", tokens: 24 },
+      { kind: "telemetry", name: "context_usage", source: "codex_raw_response_completed", tokens: 24, callId: "root-response", call: { input: 17, output: 4, cacheRead: 2, cacheWrite: 1 } },
       expect.objectContaining({ kind: "telemetry", usage: { input: 17, output: 4, cache: 3 } }),
     ]);
     expect(n.normalizeLine(childUsage)).toEqual([]);
@@ -562,6 +562,8 @@ describe("CodexEventNormalizer — complete owned event family", () => {
       name: "context_usage",
       source: "codex_raw_response_completed",
       tokens: 134,
+      callId: "response-1",
+      call: { input: 60, output: 14, cacheRead: 50, cacheWrite: 10 },
     }, {
       kind: "telemetry",
       name: "token_usage",

@@ -14,6 +14,7 @@ describe("per-call context usage", () => {
     }));
     expect(out).toContainEqual({
       kind: "telemetry", name: "context_usage", source: "claude_assistant_usage", tokens: 152_412, model: "claude-opus-4-7",
+      call: { input: 12, output: 400, cacheRead: 150_000, cacheWrite: 2_000 },
     });
   });
 
@@ -23,8 +24,11 @@ describe("per-call context usage", () => {
   });
 
   it("uses Codex input (which already includes cache) plus output", () => {
-    expect(codexCallContextEvent({ model: "gpt-5-codex", usage: { inputTokens: 90_000, cachedInputTokens: 80_000, outputTokens: 1_000 } }))
-      .toEqual({ kind: "telemetry", name: "context_usage", source: "codex_raw_response_completed", tokens: 91_000, model: "gpt-5-codex" });
+    expect(codexCallContextEvent({ model: "gpt-5-codex", responseId: "r1", usage: { inputTokens: 90_000, cachedInputTokens: 80_000, outputTokens: 1_000 } }))
+      .toEqual({
+        kind: "telemetry", name: "context_usage", source: "codex_raw_response_completed", tokens: 91_000, model: "gpt-5-codex",
+        callId: "r1", call: { input: 10_000, output: 1_000, cacheRead: 80_000, cacheWrite: 0 },
+      });
     expect(codexCallContextEvent({ usage: {} })).toBeNull();
   });
 });

@@ -1021,7 +1021,15 @@ implements AgentSession<Specs, Id> {
         } else if (event.name === "token_usage_status") {
           this.emit({ type: "token_usage_status", turnId, source: event.source, status: event.status });
         } else if (event.name === "context_usage") {
-          this.emit({ type: "context_usage", turnId, source: event.source, tokens: event.tokens, ...(event.model ? { model: event.model } : {}) });
+          this.emit({
+            type: "context_usage",
+            turnId,
+            source: event.source,
+            tokens: event.tokens,
+            ...(event.model ? { model: event.model } : {}),
+            ...(event.callId ? { callId: event.callId } : {}),
+            ...(event.call ? { call: event.call } : {}),
+          });
         } else {
           this.emit({ type: "rate_limits", turnId, source: event.source, quota: event.quota });
         }
