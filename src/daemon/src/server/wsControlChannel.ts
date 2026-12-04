@@ -1,5 +1,5 @@
 
-import { type AgentBusyMessage, type AgentContextUsageMessage, type BotTurnUsageMessage, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
+import { type AgentBusyMessage, type AgentContextUsageMessage, type BotTurnUsageMessage, type HostMemoryListFrame, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
 import type {
   HostControlChannel,
   HostCommand,
@@ -110,6 +110,7 @@ type OutboundFrame =
   | AgentBusyMessage
   | AgentContextUsageMessage
   | BotTurnUsageMessage
+  | HostMemoryListFrame
   | {
       type: "agent_wake_ack";
       agentId: AgentId;
@@ -335,6 +336,11 @@ export class WsControlChannel implements HostControlChannel {
    * daily totals still arrive through `agent_activity`.
    */
   reportBotTurnUsage(frame: BotTurnUsageMessage): void {
+    this.sendFrame(frame);
+  }
+
+  /** Reply to `memory:list` (daemon → server): file metadata only. */
+  reportMemoryList(frame: HostMemoryListFrame): void {
     this.sendFrame(frame);
   }
 

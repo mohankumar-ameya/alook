@@ -1,4 +1,5 @@
 import { appendMemoryCommit } from "../memory/commit.js";
+import { listMemoryFiles } from "../memory/memoryFiles.js";
 import { resolveProxyAuditOperation } from "../credentials/route-policy.js";
 import { scrubRuntimeErrorDiagnosticText } from "../runtime/errorDiagnostics.js";
 
@@ -1169,6 +1170,9 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
     runtimeReport: opts.runtimeReport,
     supportsMachineStop: typeof opts.onStopRequested === "function",
     supportsMachineRefresh: typeof opts.handleRefresh === "function",
+    listMemoryFiles: async (botId) => botsById.has(botId)
+      ? listMemoryFiles(workingDirectoryBase, botId)
+      : { status: "error", code: "unknown_bot", message: "This bot is not configured on this machine" },
     hostname: opts.hostname,
     platform: opts.platform,
     arch: opts.arch,
