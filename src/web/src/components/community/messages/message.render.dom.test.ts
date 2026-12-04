@@ -195,6 +195,8 @@ describe("Message author line", () => {
     const bot = rtlRender(makeTree({ m: baseMsg({ id: "mb", authorId: "b1" }) }))
     expect(bot.container.querySelector("[data-message-bot-badge]")).toHaveTextContent("Bot")
     expect(bot.container.querySelectorAll("[data-message-bot-tint]")).toHaveLength(1)
+    expect(bot.container.querySelector("[data-message-bot-tint]")).toHaveClass("bot-message-rail")
+    expect(row(bot)).toHaveClass("isolate")
     bot.unmount()
 
     const groupedBot = rtlRender(makeTree({ m: baseMsg({ id: "mg", authorId: "b1", grouped: true }) }))

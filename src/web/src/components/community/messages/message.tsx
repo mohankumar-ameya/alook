@@ -242,7 +242,7 @@ function useMessageRowView({
         <span
           aria-hidden
           data-message-bot-tint
-          className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-bot-message-tint transition-colors duration-150 ease-out group-hover:bg-bot-message-tint-hover motion-reduce:transition-none"
+          className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-bot-message-tint bot-message-rail transition-colors duration-150 ease-out group-hover:bg-bot-message-tint-hover motion-reduce:transition-none"
         />
       )}
       <MessageCell
