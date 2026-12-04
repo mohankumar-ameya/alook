@@ -36,9 +36,9 @@ describe("listMemoryFiles", () => {
     expect(result.status === "complete" && result.truncated).toBe(true);
   });
 
-  it("rejects path-like bot ids, reports a missing directory and skips symlinks", async () => {
+  it("rejects path-like bot ids, lists a missing directory as empty and skips symlinks", async () => {
     expect(await listMemoryFiles(base, "../etc")).toMatchObject({ status: "error", code: "invalid_bot" });
-    expect(await listMemoryFiles(base, "bot_missing")).toMatchObject({ status: "error", code: "not_found" });
+    expect(await listMemoryFiles(base, "bot_missing")).toEqual({ status: "complete", basePath: path.join(base, "bot_missing") + path.sep, files: [], truncated: false });
     await symlink("/etc/hosts", path.join(base, "bot_1", "linked"));
     const result = await listMemoryFiles(base, "bot_1");
     expect(result.status === "complete" && result.files.some((file) => file.name === "linked")).toBe(false);

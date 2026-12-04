@@ -21,11 +21,12 @@ export async function listMemoryFiles(
 ): Promise<MemoryListResult> {
   if (!BOT_ID_RE.test(botId)) return { status: "error", code: "invalid_bot", message: "Invalid bot id" };
   const root = path.join(baseDir, botId);
+  const basePath = root.endsWith(path.sep) ? root : root + path.sep;
   try {
     const rootStat = await lstat(root);
-    if (!rootStat.isDirectory()) return { status: "error", code: "not_found", message: "No memory directory for this bot yet" };
+    if (!rootStat.isDirectory()) return { status: "complete", basePath, files: [], truncated: false };
   } catch {
-    return { status: "error", code: "not_found", message: "No memory directory for this bot yet" };
+    return { status: "complete", basePath, files: [], truncated: false };
   }
 
   const files: MemoryFileEntry[] = [];
@@ -64,5 +65,5 @@ export async function listMemoryFiles(
     }
   }
   files.sort((left, right) => left.name.localeCompare(right.name));
-  return { status: "complete", basePath: root.endsWith(path.sep) ? root : root + path.sep, files, truncated };
+  return { status: "complete", basePath, files, truncated };
 }
