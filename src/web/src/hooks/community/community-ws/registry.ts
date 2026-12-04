@@ -1,5 +1,5 @@
 import { handleBotPii } from "./pii-events"
-import { handleBotBusy, handleBotContextUsage } from "./bot-busy-events"
+import { handleBotBusy, handleBotContextUsage, handleBotTurnUsage } from "./bot-busy-events"
 import { handleBotImStatus } from "./im-status-events"
 import { handleScheduleChanged } from "./schedule-events"
 import { handleServerRailChanged } from "./server-rail-reconciliation"
@@ -115,6 +115,7 @@ export const communityWsRegistry = {
   "community:bot.audit_event": { handler: handleBotAuditEvent, reconnectPolicies: ["bot-audits"] },
   "community:bot.busy": { handler: handleBotBusy, reconnectPolicies: ["status-overlay"] },
   "community:bot.context_usage": { handler: handleBotContextUsage, reconnectPolicies: ["status-overlay"] },
+  "community:bot.turn_usage": { handler: handleBotTurnUsage, reconnectPolicies: ["focused-messages"] },
   "community:schedule.changed": { handler: handleScheduleChanged, reconnectPolicies: ["schedule"] },
 } satisfies CommunityWsRegistry
 
