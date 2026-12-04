@@ -61,7 +61,7 @@ export const AgentContextUsageMessageSchema = z.object({
   percent: z.number().int().min(0).max(100).nullable(),
   aboutToCompact: z.boolean(),
   model: z.string().min(1).max(BOT_CONTEXT_MODEL_MAX).nullable(),
-  compactedAt: z.string().datetime().nullable(),
+  compactedAt: z.iso.datetime().nullable(),
 })
 export type AgentContextUsageMessage = z.infer<typeof AgentContextUsageMessageSchema>
 

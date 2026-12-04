@@ -22,7 +22,7 @@ export type MemoryListCommand = z.infer<typeof MemoryListCommandSchema>
 export const MemoryFileEntrySchema = z.strictObject({
   name: z.string().min(1).max(MEMORY_LIST_NAME_MAX),
   sizeBytes: z.number().int().nonnegative(),
-  modifiedAt: z.string().datetime(),
+  modifiedAt: z.iso.datetime(),
 })
 export type MemoryFileEntry = z.infer<typeof MemoryFileEntrySchema>
 
