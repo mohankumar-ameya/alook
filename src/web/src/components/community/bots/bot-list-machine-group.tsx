@@ -133,7 +133,7 @@ export function renderBotMachineGroup(
                       <Link2 className="size-4" /> Triggers
                     </DropdownMenuItem>
                     <DropdownMenuItem data-testid={tid.botUsageMenu(bot.id)} onClick={() => controller.openDetails(bot)}>
-                      <span className="size-4" aria-hidden /> Usage
+                      <span className="size-4" aria-hidden /> Usage &amp; memory
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => controller.openActivity(bot)}

@@ -398,7 +398,7 @@ describe("renderBotMachineGroup", () => {
       " Chat",
       " Servers & channels",
       " Triggers",
-      " Usage",
+      " Usage & memory",
       " View activity",
       " Edit",
       " Restart",
