@@ -48,6 +48,8 @@ export type BotSummary = {
   // Latest context-window snapshot mirrored onto the binding; live socket
   // events supersede it by timestamp.
   contextUsage?: BotContextUsage | null
+  // Model of the bot's newest recorded turn, when one exists.
+  latestTurnModel?: string | null
 }
 export type BotPlanSummary = {
   isFounder: boolean

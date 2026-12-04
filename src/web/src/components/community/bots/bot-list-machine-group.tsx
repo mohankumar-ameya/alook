@@ -1,4 +1,5 @@
 import { Network, Activity, ChevronDown, Link2, Monitor, MoreVertical, RotateCcw } from "@/components/icons/lucide";
+import { BotUsageBadge } from "./bot-usage-badge"
 import { LiveBotContextBar } from "./bot-context-bar"
 import { isPresenceOnline } from "@ameyateams/shared"
 import { Button } from "@/components/ui/button"
@@ -85,7 +86,7 @@ export function renderBotMachineGroup(
             <BotCardView
               key={bot.id}
               bot={bot}
-              footer={<LiveBotContextBar botId={bot.id} seed={bot.contextUsage ?? null} />}
+              footer={<><BotUsageBadge bot={bot} /><LiveBotContextBar botId={bot.id} seed={bot.contextUsage ?? null} /></>}
               online={online === true}
               statusKnown={statusKnown}
               statusAction={statusKnown && (!bot.isActive || (!online && machine?.status !== undefined)) && (
@@ -130,6 +131,9 @@ export function renderBotMachineGroup(
                     </DropdownMenuItem>
                     <DropdownMenuItem data-testid={tid.botWebhooksMenu(bot.id)} onClick={() => controller.openWebhooks(bot)}>
                       <Link2 className="size-4" /> Triggers
+                    </DropdownMenuItem>
+                    <DropdownMenuItem data-testid={tid.botUsageMenu(bot.id)} onClick={() => controller.openDetails(bot)}>
+                      <span className="size-4" aria-hidden /> Usage
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => controller.openActivity(bot)}
