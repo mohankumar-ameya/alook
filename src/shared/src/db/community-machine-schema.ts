@@ -190,6 +190,9 @@ export const communityMachine = sqliteTable(
     // last_seen_at anymore.
     status: text("status").notNull().default("offline"),
     lastSeenAt: text("last_seen_at"),
+    // Migration 0134: first pairing time and accumulated online seconds.
+    firstConnectedAt: text("first_connected_at"),
+    totalUptimeSeconds: integer("total_uptime_seconds").notNull().default(0),
     createdAt: text("created_at")
       .notNull()
       .$defaultFn(() => new Date().toISOString()),
