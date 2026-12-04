@@ -27,7 +27,7 @@ import type { HostLaunchContext } from "../manager/hostContext.js";
 import type { RuntimeConfig } from "../runtimeConfig.js";
 import type { HostCommand } from "../server/contract.js";
 import { formatHandle } from "@ameyateams/shared/lib/discriminator";
-import { isProviderQuotaBackend, makeRuntimeConfig, resolveModelConfig, tokenUsageCapability, type DaemonImTriggerConfig, type DiagnosticCollectCommand } from "@ameyateams/shared";
+import { dayKeyInTimeZone, isProviderQuotaBackend, makeRuntimeConfig, resolveModelConfig, tokenUsageCapability, type DaemonImTriggerConfig, type DiagnosticCollectCommand } from "@ameyateams/shared";
 import { createBuiltinAgentDriverSdk, readBuiltinProviderQuota, supportsBuiltinQuotaPolling } from "@ameyateams/agent-driver/host";
 import type { BuiltinBackendId, ProviderQuotaObservation } from "@ameyateams/agent-driver";
 import type { HostAgentActivity, ProviderQuotaSnapshot } from "@ameyateams/shared";
@@ -48,7 +48,7 @@ import {
   DaemonSelfSleepScheduler,
   type DaemonSelfSleepClock,
 } from "./daemonSelfSleep.js";
-import { BotBusyReporter, ContextUsageReporter, DailyTokenUsageStore } from "../telemetry/index.js";
+import { BotBusyReporter, ContextUsageReporter, DailyTokenUsageStore, TurnUsageTracker } from "../telemetry/index.js";
 import { createRecentContextPromptAppender } from "./recentContextPrompt.js";
 
 // Cold-start warmup backoff schedule (ms).
@@ -316,6 +316,10 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
   const workdirFor = (agentId: string) => `${workingDirectoryBase}/${agentId}`;
   const dailyTokenUsage = new DailyTokenUsageStore(workingDirectoryBase);
   const botBusy = new BotBusyReporter((frame) => channelRef?.reportAgentBusy?.(frame));
+  const turnUsage = new TurnUsageTracker(
+    (frame) => channelRef?.reportBotTurnUsage?.(frame),
+    (at) => dayKeyInTimeZone(at, dailyTokenUsage.timeZone),
+  );
   const contextUsage = new ContextUsageReporter(
     (frame) => channelRef?.reportAgentContextUsage?.(frame),
     (agentId) => botsById.get(agentId)?.modelName ?? null,
@@ -606,7 +610,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
       imConnectorManager.sendExternalReply(agentId, externalRef, text, attachments),
     // Bot audit log — Producer B (authoritative for `alook <sub>`). Fires
     // ONLY on `verdict.ok === true`, before the upstream request is written.
-    onProxyRequest: (agentId, _method, _pathname, metadata, subcommand) => {
+    onProxyRequest: (agentId, _method, pathname, metadata, subcommand) => {
       if (!subcommand) return;
 
       const context = managerRef?.auditContext(agentId);
@@ -615,6 +619,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
         payload: { subcommand, ...(metadata ? { propertyType: metadata.propertyType } : {}) },
       }, context);
 
+      if (subcommand === "send") turnUsage.recordSend(agentId, pathname);
       emitImplicitTypingStopOnSend({
         subcommand,
         agentId,
@@ -1077,6 +1082,9 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
     },
     onContextUsage: (agentId, update) => {
       if (!stopping) contextUsage.update(agentId, update);
+    },
+    onTurnUsage: (agentId, update) => {
+      if (!stopping) turnUsage.update(agentId, update);
     },
     onTokenUsageStatus: ({ agentId, backendId, status }) => { tokenUsageAvailability.set(agentId, { backendId, status }); reportTelemetryForIdleAgent(agentId); },
     onTokenUsage: ({ agentId, usage, identity }) => {

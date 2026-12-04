@@ -1,5 +1,5 @@
 
-import { type AgentBusyMessage, type AgentContextUsageMessage, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
+import { type AgentBusyMessage, type AgentContextUsageMessage, type BotTurnUsageMessage, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
 import type {
   HostControlChannel,
   HostCommand,
@@ -109,6 +109,7 @@ type OutboundFrame =
   | { type: "agent_typing_stop"; agentId: AgentId; channelId: string }
   | AgentBusyMessage
   | AgentContextUsageMessage
+  | BotTurnUsageMessage
   | {
       type: "agent_wake_ack";
       agentId: AgentId;
@@ -325,6 +326,15 @@ export class WsControlChannel implements HostControlChannel {
    * the next throttled snapshot supersedes a dropped one.
    */
   reportAgentContextUsage(frame: AgentContextUsageMessage): void {
+    this.sendFrame(frame);
+  }
+
+  /**
+   * Emit a `bot_turn_usage` frame (daemon → server) once per completed turn.
+   * Point-in-time: a frame dropped while disconnected is not replayed; the
+   * daily totals still arrive through `agent_activity`.
+   */
+  reportBotTurnUsage(frame: BotTurnUsageMessage): void {
     this.sendFrame(frame);
   }
 

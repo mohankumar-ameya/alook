@@ -1,6 +1,7 @@
 import { BOT_AUDIT_TEXT_MAX_BYTES, type AgentModelReport } from "@ameyateams/shared";
 import type { BotBusyUpdate } from "../telemetry/botBusyReporter.js";
 import type { ContextUsageUpdate } from "../telemetry/contextUsageReporter.js";
+import type { TurnUsageUpdate } from "../telemetry/turnUsageTracker.js";
 import { MEMORY_MAINTENANCE_PROMPT } from "./memoryMaintenancePrompt.js";
 import {
   reduceManager,
@@ -250,6 +251,7 @@ export interface ManagerRuntimeOpts {
   onProviderQuota?: (info: { agentId: string; backendId: BuiltinBackendId; quota: ProviderQuotaObservation }) => void;
   onBotBusy?: (agentId: string, busy: BotBusyUpdate) => void;
   onContextUsage?: (agentId: string, update: ContextUsageUpdate) => void;
+  onTurnUsage?: (agentId: string, update: TurnUsageUpdate) => void;
   onBotAuditEvent?: (
     agentId: string,
     event:
@@ -520,6 +522,7 @@ export class AgentProcessManager {
       | "onProviderQuota"
       | "onBotBusy"
       | "onContextUsage"
+      | "onTurnUsage"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -543,6 +546,7 @@ export class AgentProcessManager {
       | "onProviderQuota"
       | "onBotBusy"
       | "onContextUsage"
+      | "onTurnUsage"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -2182,6 +2186,28 @@ export class AgentProcessManager {
           this.opts.onContextUsage(agentId, context);
         } catch (err) {
           this.log.debug("context usage emit failed", { agentId, err: String(err) });
+        }
+      }
+    }
+    if (this.opts.onTurnUsage && !sessionSuperseded) {
+      const turnUsage: TurnUsageUpdate | null = event.type === "turn_started"
+        ? { kind: "turn_started", turnId: event.turnId, sessionId: this.liveSessions.get(agentId) ?? null }
+        : event.type === "context_usage" && event.call
+          ? {
+              kind: "call",
+              call: event.call,
+              ...(event.turnId ? { turnId: event.turnId } : {}),
+              ...(event.callId ? { callId: event.callId } : {}),
+              ...(event.model ? { model: event.model } : {}),
+            }
+          : event.type === "turn_completed"
+            ? { kind: "turn_completed", turnId: event.turnId }
+            : null;
+      if (turnUsage) {
+        try {
+          this.opts.onTurnUsage(agentId, turnUsage);
+        } catch (err) {
+          this.log.debug("turn usage emit failed", { agentId, err: String(err) });
         }
       }
     }
