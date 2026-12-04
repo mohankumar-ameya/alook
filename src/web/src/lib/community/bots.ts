@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 import { parseCommunityBotsProfileRead, CommunityBotProfileSummarySchema, type CommunityBotsProfileRead } from "@ameyateams/shared"
-import type { DailyUsageMetric, ReasoningEffort, StoredModelObservation } from "@ameyateams/shared"
+import type { BotContextUsage, DailyUsageMetric, ReasoningEffort, StoredModelObservation } from "@ameyateams/shared"
 import type { CommunityProfilePatch } from "./models/people"
 import { getCommunityDbRegistry } from "@/lib/community-db/collections"
 import { communityKeys } from "@/lib/query-keys"
@@ -45,6 +45,9 @@ export type BotSummary = {
   // can omit it until the bots query refetches, which renders the unknown-state
   // placeholder instead of inventing zero usage.
   usage?: BotTokenUsage
+  // Latest context-window snapshot mirrored onto the binding; live socket
+  // events supersede it by timestamp.
+  contextUsage?: BotContextUsage | null
 }
 export type BotPlanSummary = {
   isFounder: boolean
