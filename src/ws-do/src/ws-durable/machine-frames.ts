@@ -19,6 +19,7 @@ import {
   handleAuditFrame,
   handleBusyFrame,
   handleContextUsageFrame,
+  handleTurnUsageFrame,
   handleTypingFrame,
   handleTypingStopFrame,
 } from "./machine-telemetry"
@@ -75,6 +76,11 @@ export async function handleCommunityMachineMessage(
     identity,
   )) return
   if (await handleContextUsageFrame(
+    context,
+    parsed,
+    identity,
+  )) return
+  if (await handleTurnUsageFrame(
     context,
     parsed,
     identity,

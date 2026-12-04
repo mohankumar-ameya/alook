@@ -44,6 +44,12 @@ describe("community target content access", () => {
     expect(await canDeliverCommunityContent({} as never, "user-1", [{ ...event, serverId: "wrong" }])).toBe(false)
     expect(await canDeliverCommunityContent({} as never, "user-1", [{ ...event, parentChannelId: "wrong" }])).toBe(false)
   })
+  it("delivers turn usage only to readers of its channel and never for channel-less turns", async () => {
+    const event = communityWsEventFixtures["community:bot.turn_usage"]
+    expect(await canDeliverCommunityContent({} as never, "user-1", [event])).toBe(true)
+    expect(readable).toHaveBeenCalledWith({}, "user-1", ["channel-1"])
+    expect(await canDeliverCommunityContent({} as never, "user-1", [{ ...event, turn: { ...event.turn, channelId: null } }])).toBe(false)
+  })
   it("validates child-parent relationships and notification targets", async () => {
     const event = { type: "community:channel.child_update" as const, channelId: "child", parentChannelId: "parent", changes: {} }
     readable.mockResolvedValue([{ id: "parent", serverId: "server" }, { id: "child", serverId: "server", parentChannelId: "parent" }])

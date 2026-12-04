@@ -54,6 +54,7 @@ export const communityContentAccessKinds = {
   "community:bot.audit_event": "control",
   "community:bot.busy": "control",
   "community:bot.context_usage": "control",
+  "community:bot.turn_usage": "channel",
   "community:schedule.changed": "control",
 } as const satisfies Record<CommunityWsEvent["type"], AccessKind>
 
@@ -111,6 +112,10 @@ export async function canDeliverCommunityContent(
       case "community:typing.start":
       case "community:typing.stop":
         scopes.push({ id: event.channelId })
+        break
+      case "community:bot.turn_usage":
+        if (!event.turn.channelId) return false
+        scopes.push({ id: event.turn.channelId })
         break
       default:
         return false

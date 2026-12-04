@@ -131,6 +131,9 @@ export const mockListMembers = vi.fn()
 export const mockListBotsForMachine = vi.fn<(db: unknown, machineId: string) => Promise<Array<{ id: string; name: string; discriminator: string; description: string }>>>().mockResolvedValue([])
 export const mockIsBotOnline = vi.fn<(db: unknown, botUserId: string) => Promise<boolean>>().mockResolvedValue(false)
 const mockGetBotPresenceStates = vi.fn<(db: unknown, userIds: string[]) => Promise<{ botUserIds: Set<string>; onlineBotUserIds: Set<string> }>>().mockResolvedValue({ botUserIds: new Set(), onlineBotUserIds: new Set() })
+export const mockFindLastBotMessageInTurn = vi.fn<(db: unknown, input: unknown) => Promise<string | null>>().mockResolvedValue(null)
+export const mockInsertBotTurnUsage = vi.fn<(db: unknown, input: any) => Promise<unknown>>().mockResolvedValue(null)
+export const mockAddTurnToDailyUsage = vi.fn<(db: unknown, input: unknown) => Promise<void>>().mockResolvedValue(undefined)
 export const mockSetBotContextUsage = vi.fn<(db: unknown, botId: string, machineId: string, usage: unknown) => Promise<void>>().mockResolvedValue(undefined)
 export const mockGetBotBinding = vi.fn<(db: unknown, botId: string) => Promise<{ machineId: string; runtime: string } | null>>().mockResolvedValue(null)
 export const mockGetBotBindingWithOwner = vi.fn<(db: unknown, botId: string) => Promise<{ machineId: string; runtime: string; ownerUserId: string; name: string; discriminator: string; isActive?: boolean } | null>>().mockResolvedValue(null)
@@ -330,6 +333,7 @@ vi.mock("@ameyateams/shared", async () => {
       BOT_AUDIT_EVENT: "community:bot.audit_event",
       BOT_BUSY: "community:bot.busy",
       BOT_CONTEXT_USAGE: "community:bot.context_usage",
+      BOT_TURN_USAGE: "community:bot.turn_usage",
       PRESENCE_UPDATE: "community:presence.update",
       PRESENCE_SNAPSHOT: "community:presence.snapshot",
     },
@@ -505,6 +509,11 @@ vi.mock("@ameyateams/shared", async () => {
         setBotContextUsage: (...a: [unknown, string, string, unknown]) => mockSetBotContextUsage(...a),
         touchBotRefreshContextForAuditEventStatement: (...a: [unknown, string, string, string]) =>
           mockTouchBotRefreshContextForAuditEventStatement(...a),
+      },
+      communityBotUsage: {
+        findLastBotMessageInTurn: (...a: [unknown, unknown]) => mockFindLastBotMessageInTurn(...a),
+        insertBotTurnUsage: (...a: [unknown, unknown]) => mockInsertBotTurnUsage(...a),
+        addTurnToDailyUsage: (...a: [unknown, unknown]) => mockAddTurnToDailyUsage(...a),
       },
       communityBotAuditLog: {
         insertBotActivityEventAndPrune: (...a: any[]) => mockInsertBotActivityEventAndPrune(...a),
