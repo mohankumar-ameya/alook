@@ -52,6 +52,7 @@ export const communityContentAccessKinds = {
   "community:bot.im_status": "control",
   "community:machine.removed": "control",
   "community:bot.audit_event": "control",
+  "community:bot.busy": "control",
   "community:schedule.changed": "control",
 } as const satisfies Record<CommunityWsEvent["type"], AccessKind>
 

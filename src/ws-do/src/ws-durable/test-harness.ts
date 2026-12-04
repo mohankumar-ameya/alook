@@ -327,6 +327,7 @@ vi.mock("@ameyateams/shared", async () => {
       RUNTIME_MODELS: "community:runtime.models",
       STATUS_UPDATE: "community:status.update",
       BOT_AUDIT_EVENT: "community:bot.audit_event",
+      BOT_BUSY: "community:bot.busy",
       PRESENCE_UPDATE: "community:presence.update",
       PRESENCE_SNAPSHOT: "community:presence.snapshot",
     },

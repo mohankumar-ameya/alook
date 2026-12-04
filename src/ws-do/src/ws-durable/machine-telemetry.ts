@@ -1,5 +1,9 @@
 import {
   AgentActivityMessageSchema,
+  AgentBusyMessageSchema,
+  BOT_BUSY_STORAGE_PREFIX,
+  botBusySnapshotFromFrame,
+  redactBotBusySnapshot,
   AgentModelReportSchema,
   DAILY_TOKEN_USAGE_WINDOW_DAYS,
   DailyUsageSnapshotSchema,
@@ -318,6 +322,48 @@ export async function handleTypingStopFrame(
     ),
     isMatch: (binding) => binding.machineId === identity.machineId,
     write: () => fanOutTypingStop(context, agentId, channelId),
+  })
+  return true
+}
+
+/**
+ * Busy state is live-only: the latest snapshot per bot lives in this machine
+ * DO's storage (cleared on idle) and fans out twice. The bot's presence
+ * audience receives the state with tool name and target stripped; the owner's
+ * user DO receives the full snapshot. Clients merge both by `seq`.
+ */
+export async function handleBusyFrame(
+  context: WsDurableContext,
+  parsed: unknown,
+  identity: CommunityMachineIdentity,
+): Promise<boolean> {
+  const busyParse = AgentBusyMessageSchema.safeParse(parsed)
+  if (!busyParse.success) return false
+
+  const frame = busyParse.data
+  const db = createDb(context.env.DB)
+  await handleFrameForBoundBot(context, {
+    frameType: "agent_busy",
+    agentId: frame.agentId,
+    machineId: identity.machineId,
+    resolveBinding: () => withD1Retry(
+      () => queries.communityBot.getBotBindingWithOwner(db, frame.agentId),
+      { route: "ws-do:agent-busy-binding" },
+    ),
+    isMatch: (binding) => binding.machineId === identity.machineId && (binding.isActive || frame.state === "idle"),
+    write: async (binding) => {
+      const snapshot = botBusySnapshotFromFrame(frame, new Date().toISOString())
+      const key = BOT_BUSY_STORAGE_PREFIX + frame.agentId
+      if (snapshot.state === "idle") await context.ctx.storage.delete(key)
+      else await context.ctx.storage.put(key, snapshot)
+      await broadcastToAudience(context, frame.agentId, {
+        type: WS_EVENTS.BOT_BUSY,
+        ...redactBotBusySnapshot(snapshot),
+      })
+      if (snapshot.tool !== null || snapshot.target !== null) {
+        await notifyUserDO(context, binding.ownerUserId, { type: WS_EVENTS.BOT_BUSY, ...snapshot })
+      }
+    },
   })
   return true
 }
