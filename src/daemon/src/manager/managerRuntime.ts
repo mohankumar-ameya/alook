@@ -1,5 +1,6 @@
 import { BOT_AUDIT_TEXT_MAX_BYTES, type AgentModelReport } from "@ameyateams/shared";
 import type { BotBusyUpdate } from "../telemetry/botBusyReporter.js";
+import type { ContextUsageUpdate } from "../telemetry/contextUsageReporter.js";
 import { MEMORY_MAINTENANCE_PROMPT } from "./memoryMaintenancePrompt.js";
 import {
   reduceManager,
@@ -248,6 +249,7 @@ export interface ManagerRuntimeOpts {
   onTokenUsage?: (info: { agentId: string; backendId: BuiltinBackendId; usage: TokenUsageDelta; identity?: TokenUsageIdentity }) => void;
   onProviderQuota?: (info: { agentId: string; backendId: BuiltinBackendId; quota: ProviderQuotaObservation }) => void;
   onBotBusy?: (agentId: string, busy: BotBusyUpdate) => void;
+  onContextUsage?: (agentId: string, update: ContextUsageUpdate) => void;
   onBotAuditEvent?: (
     agentId: string,
     event:
@@ -517,6 +519,7 @@ export class AgentProcessManager {
       | "onTokenUsage"
       | "onProviderQuota"
       | "onBotBusy"
+      | "onContextUsage"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -539,6 +542,7 @@ export class AgentProcessManager {
       | "onTokenUsage"
       | "onProviderQuota"
       | "onBotBusy"
+      | "onContextUsage"
       | "onBotAuditEvent"
       | "onAgentLocallyStopped"
       | "onRuntimeRawLine"
@@ -2164,6 +2168,22 @@ export class AgentProcessManager {
         sessionId: event.backendSessionId,
         runtime: runtimeId,
       });
+    }
+    if (this.opts.onContextUsage && !sessionSuperseded) {
+      const context = event.type === "context_usage"
+        ? { kind: "usage" as const, tokens: event.tokens, ...(event.model ? { model: event.model } : {}) }
+        : event.type === "compaction_finished"
+          ? { kind: "compacted" as const }
+          : event.type === "session_started"
+            ? { kind: "session" as const }
+            : null;
+      if (context) {
+        try {
+          this.opts.onContextUsage(agentId, context);
+        } catch (err) {
+          this.log.debug("context usage emit failed", { agentId, err: String(err) });
+        }
+      }
     }
     if (event.type === "token_usage_status") this.opts.onTokenUsageStatus?.({ agentId, backendId: runtimeId, status: event.status });
     if (event.type === "token_usage") {

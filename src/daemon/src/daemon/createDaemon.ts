@@ -48,7 +48,7 @@ import {
   DaemonSelfSleepScheduler,
   type DaemonSelfSleepClock,
 } from "./daemonSelfSleep.js";
-import { BotBusyReporter, DailyTokenUsageStore } from "../telemetry/index.js";
+import { BotBusyReporter, ContextUsageReporter, DailyTokenUsageStore } from "../telemetry/index.js";
 import { createRecentContextPromptAppender } from "./recentContextPrompt.js";
 
 // Cold-start warmup backoff schedule (ms).
@@ -316,6 +316,10 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
   const workdirFor = (agentId: string) => `${workingDirectoryBase}/${agentId}`;
   const dailyTokenUsage = new DailyTokenUsageStore(workingDirectoryBase);
   const botBusy = new BotBusyReporter((frame) => channelRef?.reportAgentBusy?.(frame));
+  const contextUsage = new ContextUsageReporter(
+    (frame) => channelRef?.reportAgentContextUsage?.(frame),
+    (agentId) => botsById.get(agentId)?.modelName ?? null,
+  );
   const localPiiStore = new PiiStore(opts.fsmTraceDir ?? workingDirectoryBase);
   const imConnectorManager = new ImConnectorManager({
     stateRootDir: opts.fsmTraceDir ?? workingDirectoryBase,
@@ -1071,6 +1075,9 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
     onBotBusy: (agentId, busy) => {
       if (!stopping) botBusy.update(agentId, busy);
     },
+    onContextUsage: (agentId, update) => {
+      if (!stopping) contextUsage.update(agentId, update);
+    },
     onTokenUsageStatus: ({ agentId, backendId, status }) => { tokenUsageAvailability.set(agentId, { backendId, status }); reportTelemetryForIdleAgent(agentId); },
     onTokenUsage: ({ agentId, usage, identity }) => {
       if (usageSealed) return;
@@ -1319,6 +1326,7 @@ export async function createDaemon(opts: CreateDaemonOptions): Promise<RunningDa
       stopAbort.abort();
       clearInterval(quotaRefreshTimer);
       botBusy.dispose();
+      contextUsage.dispose();
       const failures: unknown[] = [];
       try {
         const saved = new Map(interruptedTurns.map(record => [record.agentId, record]));

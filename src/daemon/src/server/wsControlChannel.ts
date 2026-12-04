@@ -1,5 +1,5 @@
 
-import { type AgentBusyMessage, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
+import { type AgentBusyMessage, type AgentContextUsageMessage, type PiiResultFrame, BotAuditEventAckFrameSchema } from "@ameyateams/shared";
 import type {
   HostControlChannel,
   HostCommand,
@@ -108,6 +108,7 @@ type OutboundFrame =
   | { type: "agent_typing"; agentId: AgentId; channelId: string }
   | { type: "agent_typing_stop"; agentId: AgentId; channelId: string }
   | AgentBusyMessage
+  | AgentContextUsageMessage
   | {
       type: "agent_wake_ack";
       agentId: AgentId;
@@ -316,6 +317,14 @@ export class WsControlChannel implements HostControlChannel {
    * self-heals.
    */
   reportAgentBusy(frame: AgentBusyMessage): void {
+    this.sendFrame(frame);
+  }
+
+  /**
+   * Emit an `agent_context_usage` frame (daemon → server). Fire-and-forget:
+   * the next throttled snapshot supersedes a dropped one.
+   */
+  reportAgentContextUsage(frame: AgentContextUsageMessage): void {
     this.sendFrame(frame);
   }
 
