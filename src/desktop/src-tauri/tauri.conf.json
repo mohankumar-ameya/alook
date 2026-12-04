@@ -1,6 +1,6 @@
 {
   "productName": "AmeyaTeams",
-  "version": "0.1.79",
+  "version": "0.1.80",
   "identifier": "com.ameyacloud.teams.desktop",
   "build": {
     "devUrl": "http://localhost:3000",

@@ -1,6 +1,6 @@
 {
   "name": "@ameyateams/daemon",
-  "version": "0.1.79",
+  "version": "0.1.80",
   "description": "AmeyaTeams bot runtime — runs AI agents on your local machine, connects to AmeyaTeams workspaces over WebSocket.",
   "license": "Apache-2.0",
   "author": "Ameya Cloud",
