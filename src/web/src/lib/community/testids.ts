@@ -162,6 +162,7 @@ export const tid = {
   botWebhookDeliveryRow: (id: string) => `bot-webhook-delivery-${id}`,
   botActivityModal: "bot-activity-modal",
   botUsageMenu: (botId: string) => `bot-usage-menu-${botId}`,
+  machineDetailsToggle: (machineId: string) => `machine-details-toggle-${machineId}`,
   botActivityDetail: "bot-activity-detail",
   botAuditPreviewRow: (id: string) => `community-bot-audit-preview-row-${id}`,
   botMarkSticker: "community-bot-mark-sticker",

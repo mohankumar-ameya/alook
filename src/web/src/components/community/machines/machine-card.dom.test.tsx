@@ -101,4 +101,20 @@ describe("machine presence on the card", () => {
     expect(pill).toHaveTextContent("Stale")
     expect(view.getByText("Last seen · 50s ago")).toBeInTheDocument()
   })
+
+  it("keeps details collapsed until the toggle opens first connection, uptime and days active", () => {
+    const view = render(<MachineCard
+      machine={{ ...stable, status: "online", lastSeenAt: new Date().toISOString(), firstConnectedAt: "2026-12-03T10:12:00.000Z", totalUptimeSeconds: 4 * 3600 + 23 * 60 }}
+      onDelete={() => {}}
+      onReconnect={() => {}}
+    />)
+    const toggle = view.getByRole("button", { name: "Show machine details" })
+    expect(toggle).toHaveAttribute("aria-expanded", "false")
+    expect(view.container.querySelector("[data-machine-details]")).toBeNull()
+    fireEvent.click(toggle)
+    expect(view.getByRole("button", { name: "Hide machine details" })).toHaveAttribute("aria-expanded", "true")
+    expect(view.container.querySelector("[data-machine-first-connected]")).toHaveTextContent(/^3 Dec 2026, \d{2}:\d{2}/)
+    expect(view.container.querySelector("[data-machine-uptime]")).toHaveTextContent("4h 23m")
+    expect(view.container.querySelector("[data-machine-days-active]")).toHaveTextContent(/^\d+ days?$/)
+  })
 })

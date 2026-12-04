@@ -1,7 +1,8 @@
 "use client"
 
 import { PresenceStatus } from "../presence-status"
-import type { ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
+import { ChevronDown } from "lucide-react"
 import { Monitor, MoreVertical } from "@/components/icons/lucide";
 import type { MachineSummary } from "@/hooks/community/use-machines"
 import { isPresenceOnline } from "@ameyateams/shared"
@@ -19,6 +20,7 @@ import { formatLastSeen, MACHINE_PRESENCE_LABEL, machinePresence, useNow } from 
 import { tid } from "@/lib/community/testids"
 import { MachineRuntimes } from "./machine-runtimes"
 import { PairedFrom } from "./machine-identity"
+import { MachineDetails } from "./machine-details"
 
 const MACHINE_CLOCK_TICK_MS = 5_000
 
@@ -52,6 +54,8 @@ export function MachineCard({
   const now = useNow(MACHINE_CLOCK_TICK_MS)
   const presence = machinePresence(machine.status, machine.lastSeenAt, now)
   const lastSeenLabel = machine.lastSeenAt === undefined ? "Last seen unknown" : machine.lastSeenAt ? `Last seen · ${formatLastSeen(machine.lastSeenAt, now)}` : "Never seen"
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const detailsId = useId()
   return (
     <MachineCardFrame>
       <div className="flex items-start justify-between gap-3">
@@ -97,6 +101,20 @@ export function MachineCard({
             )}
           </div>
         </div>
+        <div className="flex shrink-0 items-center">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={detailsOpen ? "Hide machine details" : "Show machine details"}
+          aria-expanded={detailsOpen}
+          aria-controls={detailsId}
+          data-testid={tid.machineDetailsToggle(machine.id)}
+          onClick={() => setDetailsOpen((open) => !open)}
+          className="grid size-11 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground sm:size-8"
+        >
+          <ChevronDown className={`size-4 transition-transform duration-150 ease-out motion-reduce:transition-none ${detailsOpen ? "rotate-180" : ""}`} />
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -148,7 +166,9 @@ export function MachineCard({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        </div>
       </div>
+      {detailsOpen && <MachineDetails id={detailsId} machine={machine} now={now} />}
       {!isOnline && !refreshing && (
         <div className="flex justify-end">
           <Button
