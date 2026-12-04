@@ -1,7 +1,12 @@
 import {
   AgentActivityMessageSchema,
   AgentBusyMessageSchema,
+  AgentContextUsageMessageSchema,
   BOT_BUSY_STORAGE_PREFIX,
+  BOT_CONTEXT_STORAGE_PREFIX,
+  botContextUsageChanged,
+  botContextUsageFromFrame,
+  type BotContextUsage,
   botBusySnapshotFromFrame,
   redactBotBusySnapshot,
   AgentModelReportSchema,
@@ -363,6 +368,52 @@ export async function handleBusyFrame(
       if (snapshot.tool !== null || snapshot.target !== null) {
         await notifyUserDO(context, binding.ownerUserId, { type: WS_EVENTS.BOT_BUSY, ...snapshot })
       }
+    },
+  })
+  return true
+}
+
+/**
+ * Context-window snapshots: the latest per bot lives in this machine DO's
+ * storage. Only a meaningful change (whole-percent move, compaction, model
+ * change, 30s staleness) is mirrored onto the bot binding for the bot list
+ * and broadcast to the bot's presence audience.
+ */
+export async function handleContextUsageFrame(
+  context: WsDurableContext,
+  parsed: unknown,
+  identity: CommunityMachineIdentity,
+): Promise<boolean> {
+  const contextParse = AgentContextUsageMessageSchema.safeParse(parsed)
+  if (!contextParse.success) return false
+
+  const frame = contextParse.data
+  const db = createDb(context.env.DB)
+  await handleFrameForBoundBot(context, {
+    frameType: "agent_context_usage",
+    agentId: frame.agentId,
+    machineId: identity.machineId,
+    resolveBinding: () => withD1Retry(
+      () => queries.communityBot.getBotBinding(db, frame.agentId),
+      { route: "ws-do:agent-context-binding" },
+    ),
+    isMatch: (binding) => binding.machineId === identity.machineId,
+    write: async () => {
+      const key = BOT_CONTEXT_STORAGE_PREFIX + frame.agentId
+      const usage = botContextUsageFromFrame(frame, new Date().toISOString())
+      const prior = await context.ctx.storage.get<BotContextUsage>(key)
+      const changed = botContextUsageChanged(prior, usage)
+      if (!changed && prior) return
+      await context.ctx.storage.put(key, usage)
+      await withD1Retry(
+        () => queries.communityBot.setBotContextUsage(db, frame.agentId, identity.machineId, usage),
+        { route: "ws-do:agent-context-usage" },
+      )
+      await broadcastToAudience(context, frame.agentId, {
+        type: WS_EVENTS.BOT_CONTEXT_USAGE,
+        botId: frame.agentId,
+        usage,
+      })
     },
   })
   return true
