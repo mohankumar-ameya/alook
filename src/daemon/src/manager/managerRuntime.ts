@@ -450,6 +450,8 @@ export function extractToolAudit(
   }
   return { name, target: truncateTargetToCodeUnits(target), suppressed: false };
 }
+const ALOOK_MESSAGE_SEND_RE = /^alook\s+message\s+send\b/;
+
 export function botBusyForEvent(event: { type: string; name?: string; input?: unknown }): BotBusyUpdate | null {
   switch (event.type) {
     case "turn_started":
@@ -458,7 +460,11 @@ export function botBusyForEvent(event: { type: string; name?: string; input?: un
       return { state: "thinking" };
     case "tool_started": {
       const audit = extractToolAudit(event.name ?? "", event.input);
-      if (audit.suppressed) return { state: "writing" };
+      if (audit.suppressed) {
+        return ALOOK_MESSAGE_SEND_RE.test(pickCommandString(event.input)?.trimStart() ?? "")
+          ? { state: "writing" }
+          : { state: "thinking" };
+      }
       return audit.target !== undefined
         ? { state: "tool_call", tool: audit.name, target: audit.target }
         : { state: "tool_call", tool: audit.name };
