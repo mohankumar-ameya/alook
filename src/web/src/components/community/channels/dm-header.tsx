@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { Bell, BellOff, Check, RotateCcw } from "@/components/icons/lucide";
 import { NOTIF_LEVELS, type NotifLevel } from "@ameyateams/shared"
 import { Button } from "@/components/ui/button"
@@ -8,8 +9,9 @@ import type { DM } from "@/lib/community/models/people"
 import { tid } from "@/lib/community/testids"
 import { MessageHeader, MessageHeaderMobileBack, MessageHeaderTitlePlaceholder, type MessageHeaderTitleState } from "./message-header"
 
-export function DmHeader({ dm, onBack, titleAs: Title = "h1", titleState = "ready", notifLevel, onSetNotifLevel, onRetryIdentity, retryingIdentity }: {
+export function DmHeader({ dm, onBack, titleAs: Title = "h1", titleState = "ready", notifLevel, onSetNotifLevel, onRetryIdentity, retryingIdentity, titleDetail }: {
   dm: DM
+  titleDetail?: ReactNode
   onBack?: () => void
   titleAs?: "h1" | "div"
   titleState?: MessageHeaderTitleState
@@ -34,6 +36,7 @@ export function DmHeader({ dm, onBack, titleAs: Title = "h1", titleState = "read
               </span>
             )}
           </Title> : <MessageHeaderTitlePlaceholder state={titleState} />}
+          {titleState === "ready" && titleDetail}
         </>
       )}
       actions={onRetryIdentity || notifLevel ? <>{onRetryIdentity && <RetryRecipient onRetry={onRetryIdentity} retrying={retryingIdentity} />}

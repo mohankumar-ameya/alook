@@ -3354,3 +3354,19 @@ html[data-alook-kb-animating="true"] .alook-kb-gpu-layer {
 @utility bot-message-rail {
   box-shadow: inset 3px 0 0 var(--bot-message-rail);
 }
+
+@utility busy-dot {
+  animation: typing-dot 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility busy-dot-delay-1 {
+  animation-delay: 160ms;
+}
+
+@utility busy-dot-delay-2 {
+  animation-delay: 320ms;
+}
