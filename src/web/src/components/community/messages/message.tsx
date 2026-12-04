@@ -120,6 +120,7 @@ function useMessageRowView({
   } = props
 
   const authorProfile = useCanonicalCommunityIdentity(m.authorId)
+  const authorIsBot = authorProfile?.kind === "bot"
   const replyAuthorProfile = useCanonicalCommunityIdentity(m.replyTo?.authorId)
   const authorName = m.authorId
     ? (authorProfile?.name ?? "Deleted user")
@@ -211,7 +212,8 @@ function useMessageRowView({
         interactions.swipeReplyEnabled ? "z-10 touch-pan-y bg-background" : "",
         interactions.swipeVisual.active ? "transition-none" : "transition-transform duration-150 ease-out",
         selectable ? "cursor-pointer" : "",
-        selected || highlighted ? "bg-primary-tint" : "hover:bg-surface-hover",
+        authorIsBot ? "isolate" : "",
+        selected || highlighted ? "bg-primary-tint" : authorIsBot ? "" : "hover:bg-surface-hover",
       ].join(" ")}
       style={interactions.swipeVisual.offset < 0
         ? { transform: `translate3d(${interactions.swipeVisual.offset}px, 0, 0)` }
@@ -236,6 +238,13 @@ function useMessageRowView({
       onContextMenu={interactions.onContextMenu}
       onContextMenuCapture={interactions.onContextMenuCapture}
     >
+      {authorIsBot && (
+        <span
+          aria-hidden
+          data-message-bot-tint
+          className="pointer-events-none absolute inset-0 -z-10 rounded-md bg-bot-message-tint transition-colors duration-150 ease-out group-hover:bg-bot-message-tint-hover motion-reduce:transition-none"
+        />
+      )}
       <MessageCell
         message={m}
         authorName={authorName}
@@ -330,6 +339,7 @@ function useMessageRowView({
                   onAuthorClick={readOnly ? undefined : (e) => onOpenProfile?.(authorName, e, undefined, m.authorId)}
                   color={m.color ?? "var(--foreground)"}
                   variant={avatarSize < 40 ? "compact" : "message"}
+                  bot={authorIsBot}
                   timestamp={formatMessageTime(m.createdAt)}
                   timestampProps={{ dateTime: m.createdAt }}
                 />

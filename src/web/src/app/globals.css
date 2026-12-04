@@ -26,6 +26,8 @@
 }
 
 @theme inline {
+  --text-2xs: 10px;
+  --text-2xs--line-height: 1.4;
   --text-xs: 11px;
   --text-xs--line-height: 1.4;
   --text-sm: 13px;
@@ -116,6 +118,8 @@
   --color-success: var(--success);
   --color-success-tint: var(--success-tint);
   --color-warning-tint: var(--warning-tint);
+  --color-bot-message-tint: var(--bot-message-tint);
+  --color-bot-message-tint-hover: var(--bot-message-tint-hover);
   --color-danger-tint: var(--danger-tint);
   --color-purple: var(--purple);
   --color-purple-tint: var(--purple-tint);
@@ -520,6 +524,9 @@
   --success: #059669;
   --success-tint: #ECFDF5;
   --warning-tint: #FEF3C7;
+  --bot-message-tint: rgb(37 99 235 / 3%);
+  --bot-message-tint-hover: rgb(37 99 235 / 6%);
+  --bot-message-rail: rgb(37 99 235 / 28%);
   --danger: #DC2626;
   --danger-tint: #FEF2F2;
   --purple: #7C3AED;
@@ -614,6 +621,9 @@
   --border-strong: rgb(241 245 249 / 20%);
   --success-tint: rgb(5 150 105 / 15%);
   --warning-tint: rgb(217 119 6 / 18%);
+  --bot-message-tint: rgb(59 130 246 / 5%);
+  --bot-message-tint-hover: rgb(59 130 246 / 9%);
+  --bot-message-rail: rgb(96 165 250 / 35%);
   --danger-tint: rgb(220 38 38 / 15%);
   --purple-tint: rgb(124 58 237 / 18%);
   --shadow-xs-value: 0 1px 2px rgb(0 0 0 / 30%);
@@ -3339,4 +3349,8 @@ html[data-alook-kb-animating="true"] .alook-kb-gpu-layer {
   border-width: 0;
   background-color: transparent;
   box-shadow: none;
+}
+
+@utility bot-message-rail {
+  box-shadow: inset 3px 0 0 var(--bot-message-rail);
 }
