@@ -1,4 +1,5 @@
 import { handleBotPii } from "./pii-events"
+import { handleBotBusy } from "./bot-busy-events"
 import { handleBotImStatus } from "./im-status-events"
 import { handleScheduleChanged } from "./schedule-events"
 import { handleServerRailChanged } from "./server-rail-reconciliation"
@@ -112,6 +113,7 @@ export const communityWsRegistry = {
   "community:bot.im_status": { handler: handleBotImStatus, reconnectPolicies: ["machines"] },
   "community:runtime.models": { handler: handleRuntimeModels, reconnectPolicies: ["machines"] },
   "community:bot.audit_event": { handler: handleBotAuditEvent, reconnectPolicies: ["bot-audits"] },
+  "community:bot.busy": { handler: handleBotBusy, reconnectPolicies: ["status-overlay"] },
   "community:schedule.changed": { handler: handleScheduleChanged, reconnectPolicies: ["schedule"] },
 } satisfies CommunityWsRegistry
 

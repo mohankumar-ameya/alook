@@ -1,4 +1,5 @@
 import { createStore } from "@tanstack/store"
+import type { BotBusyEntry } from "@/lib/community/bot-busy"
 import type React from "react"
 import type { FileAttachment, ImagePreview, ReplyTarget } from "@/lib/community/models/message"
 import type { AlookPageOpenTarget } from "@/lib/community/open-artifact"
@@ -96,6 +97,9 @@ type CommunityStoreState = {
   // by channelId/dmId so switching contexts doesn't cross-throttle.
   lastTypingSent: Map<string, number>
 
+  // Live bot busy snapshots keyed by bot id (see `lib/community/bot-busy.ts`).
+  botBusy: Map<string, BotBusyEntry>
+
 
   // Accepted WS receipt; a locally minted token alone does not prove pairing.
   acceptedMachinePairing: { tokenId: string; machineId: string } | null
@@ -137,6 +141,7 @@ const initialState = (): Pick<
   | "typingByScope"
   | "typingTimers"
   | "lastTypingSent"
+  | "botBusy"
   | "acceptedMachinePairing"
   | "pendingReply"
   | "secondaryChannelOwner"
@@ -149,6 +154,7 @@ const initialState = (): Pick<
   typingByScope: new Map(),
   typingTimers: new Map(),
   lastTypingSent: new Map(),
+  botBusy: new Map(),
   acceptedMachinePairing: null,
   pendingReply: null,
   secondaryChannelOwner: null,
